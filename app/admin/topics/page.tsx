@@ -35,8 +35,6 @@ export default function AdminTopicsPage() {
   const [error, setError] = useState<string | null>(null);
 
   const fetchAll = async () => {
-    setLoading(true);
-    setError(null);
     try {
       const [subjectRes, categoryRes, topicRes] = await Promise.all([
         supabase.from("subjects").select("id, name").order("name"),
@@ -60,8 +58,8 @@ export default function AdminTopicsPage() {
         const firstCategory = categoriesData.find((c) => c.subject_id === subjectsData[0].id);
         if (firstCategory) setSelectedCategoryId(firstCategory.id);
       }
-    } catch (err: any) {
-      setError(err.message || "Failed to load data.");
+    } catch (err: unknown) {
+      setError((err instanceof Error ? err.message : "") || "Failed to load data.");
     } finally {
       setLoading(false);
     }
@@ -77,7 +75,10 @@ export default function AdminTopicsPage() {
   };
 
   useEffect(() => {
-    void fetchAll();
+    const run = async () => {
+      await fetchAll();
+    };
+    void run();
   }, []);
 
   const resetForm = () => {

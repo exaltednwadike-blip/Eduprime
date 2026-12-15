@@ -3,10 +3,13 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { getCurrentUser, signOutAndClear } from "@/lib/auth";
+import { setOffline } from "@/lib/presence";
 import { useTheme } from "../layout";
 import { useToast } from "@/components/ToastContext";
 import { useMySubjects } from "@/lib/useMySubjects";
 import { User, Sun, Moon, GraduationCap, Mail, LogOut, Loader2, BookOpen, Check } from "lucide-react";
+import ReminderSettings from "@/components/ReminderSettings";
 
 const card = "rounded-2xl border border-line bg-surface p-4";
 const cardTitle = "flex items-center gap-2 text-sm font-semibold text-fg";
@@ -23,27 +26,29 @@ export default function SettingsPage() {
 
   const { allSubjects, chosenIds, hasChosen, loading: subjectsLoading, saveChoice } = useMySubjects();
 
-  const [level, setLevel] = useState<string>("");
+  const [level, setLevel] = useState<string>(() =>
+    typeof window === "undefined" ? "" : window.localStorage.getItem("eduprimeLevel") ?? ""
+  );
+  const [userId, setUserId] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [nameInput, setNameInput] = useState("");
   const [savingName, setSavingName] = useState(false);
-  const [selected, setSelected] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string[]>(chosenIds);
+  const [syncedIds, setSyncedIds] = useState(chosenIds);
+  if (syncedIds !== chosenIds) {
+    setSyncedIds(chosenIds);
+    setSelected(chosenIds);
+  }
   const [savingSubjects, setSavingSubjects] = useState(false);
 
   useEffect(() => {
-    const stored = localStorage.getItem("eduprimeLevel");
-    if (stored) setLevel(stored);
-
     (async () => {
-      const { data } = await supabase.auth.getUser();
+      const { data } = await getCurrentUser();
+      setUserId(data.user?.id ?? null);
       setUserEmail(data.user?.email || null);
       setNameInput(data.user?.user_metadata?.full_name || "");
     })();
   }, []);
-
-  useEffect(() => {
-    setSelected(chosenIds);
-  }, [chosenIds]);
 
   const dirty = selected.length !== chosenIds.length || selected.some((id) => !chosenIds.includes(id));
 
@@ -70,9 +75,18 @@ export default function SettingsPage() {
     });
   };
 
-  const handleLevelChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setLevel(e.target.value);
-    localStorage.setItem("eduprimeLevel", e.target.value);
+  const handleLevelChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const value = e.target.value;
+    setLevel(value);
+    localStorage.setItem("eduprimeLevel", value);
+    const numeric = parseInt(value, 10);
+    if (userId && !Number.isNaN(numeric)) {
+      const { error } = await supabase.from("profiles").update({ level: numeric }).eq("id", userId);
+      if (error) {
+        showToast({ type: "error", title: "Couldn't save level", message: error.message });
+        return;
+      }
+    }
     showToast({ type: "success", title: "Level updated", message: "Your study level has been saved." });
   };
 
@@ -100,9 +114,9 @@ export default function SettingsPage() {
   };
 
   const signOut = async () => {
-    await supabase.auth.signOut();
-    showToast({ type: "info", title: "Signed out", message: "You have been signed out successfully." });
-    router.push("/signin");
+    if (userId) await setOffline(supabase, userId);
+    await signOutAndClear();
+    router.replace("/signin");
   };
 
   const handleToggle = () => {
@@ -216,6 +230,8 @@ export default function SettingsPage() {
           </select>
         </div>
       </div>
+
+      <ReminderSettings cardClass={card} />
 
       {/* Theme */}
       <div className={card}>

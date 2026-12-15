@@ -1,85 +1,89 @@
 ﻿"use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { ChevronRight, GraduationCap, Monitor } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { useTheme } from "@/app/dashboard/layout";
-import { ChevronRight, Monitor } from "lucide-react";
 
 type Subject = { id: string; name: string };
 
 export default function CbtPage() {
-  const router = useRouter();
-  const { theme } = useTheme();
-  const isDark = theme === "dark";
-
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const panel = isDark ? "bg-[#064e23] border border-white/10" : "bg-white border border-gray-200";
-  const heading = isDark ? "text-white" : "text-gray-900";
-  const body = isDark ? "text-slate-300" : "text-gray-600";
-  const muted = isDark ? "text-slate-400" : "text-gray-500";
-  const rowBg = isDark ? "hover:bg-white/5" : "hover:bg-gray-50";
-  const divider = isDark ? "divide-white/5" : "divide-gray-100";
-
   useEffect(() => {
-    const level = localStorage.getItem("eduprimeLevel");
-    if (!level) router.push("/onboarding");
-  }, [router]);
-
-  useEffect(() => {
-    const fetchSubjects = async () => {
-      setLoading(true);
-      const { data } = await supabase.from("subjects").select("id, name").order("name");
-      setSubjects(data || []);
-      setLoading(false);
+    let active = true;
+    supabase
+      .from("subjects")
+      .select("id, name")
+      .order("name")
+      .then(({ data }) => {
+        if (!active) return;
+        setSubjects(((data ?? []) as Subject[]).map((s) => ({ ...s, id: String(s.id) })));
+        setLoading(false);
+      });
+    return () => {
+      active = false;
     };
-    fetchSubjects();
   }, []);
 
   return (
-    <div className="space-y-4 p-4 sm:p-6">
-      <div className={`rounded-xl ${panel} p-4`}>
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#16a34a]/20">
-            <Monitor size={20} className="text-[#16a34a]" />
-          </div>
-          <div>
-            <h1 className={`text-lg font-bold ${heading}`}>CBT Simulator</h1>
-            <p className={`text-xs ${body}`}>Select a subject to begin</p>
-          </div>
+    <div className="mx-auto w-full max-w-3xl space-y-4 p-4 sm:p-6">
+      <div className="flex items-center gap-3">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-soft text-primary">
+          <Monitor size={20} />
+        </div>
+        <div>
+          <h1 className="text-xl font-semibold text-fg">CBT Simulator</h1>
+          <p className="text-sm text-muted">Timed exams with answers revealed only after you submit.</p>
         </div>
       </div>
 
-      <div className={`rounded-xl ${panel} overflow-hidden`}>
-        {loading ? (
-          <div className="flex items-center justify-center p-12">
-            <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#16a34a] border-t-transparent" />
-          </div>
-        ) : subjects.length === 0 ? (
-          <div className={`p-8 text-center ${body}`}>
-            <p className="text-sm">No subjects available yet.</p>
-          </div>
-        ) : (
-          <div className={`max-h-[70vh] divide-y overflow-y-auto ${divider}`}>
-            {subjects.map((subject, index) => (
-              <button
-                key={subject.id}
-                onClick={() => router.push(`/dashboard/cbt/${subject.id}`)}
-                className={`flex w-full items-center justify-between px-5 py-4 text-left transition ${rowBg}`}
-              >
-                <div className="flex items-center gap-4">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#16a34a]/20 text-sm font-bold text-[#16a34a]">
-                    {index + 1}
-                  </div>
-                  <span className={`text-sm font-medium ${heading}`}>{subject.name}</span>
-                </div>
-                <ChevronRight size={18} className={muted} />
-              </button>
-            ))}
-          </div>
-        )}
+      <Link
+        href="/dashboard/cbt/mock"
+        className="group flex items-center gap-4 rounded-2xl border border-primary bg-primary-soft p-5 transition hover:bg-raised"
+      >
+        <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl bg-primary text-on-primary">
+          <GraduationCap size={24} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-base font-semibold text-fg">Take a mock exam</p>
+          <p className="text-sm text-muted">Mix up to 4 subjects in one timed paper, JAMB/WAEC style, with a per-subject breakdown.</p>
+        </div>
+        <ChevronRight size={20} className="flex-shrink-0 text-primary transition group-hover:translate-x-0.5" />
+      </Link>
+
+      <div>
+        <h2 className="mb-2 text-sm font-semibold text-fg">Or practise one subject</h2>
+        <div className="overflow-hidden rounded-2xl border border-line bg-surface">
+          {loading ? (
+            <div className="animate-pulse space-y-2 p-4">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="h-10 rounded-xl bg-raised" />
+              ))}
+            </div>
+          ) : subjects.length === 0 ? (
+            <p className="p-8 text-center text-sm text-muted">No subjects available yet.</p>
+          ) : (
+            <div className="max-h-[70vh] divide-y divide-[var(--color-line)] overflow-y-auto">
+              {subjects.map((subject, index) => (
+                <Link
+                  key={subject.id}
+                  href={`/dashboard/cbt/${subject.id}`}
+                  className="flex items-center justify-between px-5 py-4 transition hover:bg-raised"
+                >
+                  <span className="flex items-center gap-4">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-soft text-sm font-semibold text-primary">
+                      {index + 1}
+                    </span>
+                    <span className="text-sm font-medium text-fg">{subject.name}</span>
+                  </span>
+                  <ChevronRight size={18} className="text-muted" />
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

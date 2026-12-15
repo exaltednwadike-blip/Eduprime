@@ -5,8 +5,8 @@ import { ToastContainer, ToastItem, ToastType } from "./Toast";
 
 type ShowToastArgs = { type: ToastType; title: string; message?: string };
 
-const ToastContext = createContext({
-  showToast: (args: ShowToastArgs) => {},
+const ToastContext = createContext<{ showToast: (args: ShowToastArgs) => void }>({
+  showToast: () => {},
 });
 
 export function useToast() {

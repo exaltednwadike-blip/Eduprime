@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { AdminShell } from "./AdminShell";
+import { checkIsAdmin } from "@/lib/admin";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<"checking" | "authorized" | "unauthorized">("checking");
@@ -17,13 +18,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       return;
     }
 
-    const { data: adminRow } = await supabase
-      .from("admins")
-      .select("email")
-      .ilike("email", email)
-      .maybeSingle();
-
-    if (!adminRow) {
+    if (!(await checkIsAdmin(email))) {
       setStatus("unauthorized");
       router.replace("/dashboard");
       return;
@@ -47,7 +42,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
     // Safety net: react to the session actually becoming available,
     // in case the first getUser() call above ran before it was ready.
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event: string, session: any) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (session?.user?.email) {
         checkAdmin(session.user.email);
       } else if (event === "SIGNED_OUT") {

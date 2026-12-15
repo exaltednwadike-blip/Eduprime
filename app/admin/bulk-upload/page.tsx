@@ -170,8 +170,8 @@ export default function AdminBulkUploadPage() {
             if (firstTopic) setSelectedTopicId(firstTopic.id);
           }
         }
-      } catch (err: any) {
-        setLookupError(err.message || "Failed to load data.");
+      } catch (err: unknown) {
+        setLookupError((err instanceof Error ? err.message : "") || "Failed to load data.");
       } finally {
         setLookupLoading(false);
       }
@@ -224,9 +224,9 @@ export default function AdminBulkUploadPage() {
       const payload = parsePayload(records, selectedTopicId);
       setPreviewRecords(payload);
       setMessage(`Parsed ${payload.length} row(s). Review below and upload.`);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setPreviewRecords([]);
-      setError(err.message || "Failed to parse CSV.");
+      setError((err instanceof Error ? err.message : "") || "Failed to parse CSV.");
     }
   };
 
@@ -244,8 +244,8 @@ export default function AdminBulkUploadPage() {
       setCsvText("");
       setPreviewRecords([]);
       setFileName(null);
-    } catch (err: any) {
-      setError(err.message || "Upload failed.");
+    } catch (err: unknown) {
+      setError((err instanceof Error ? err.message : "") || "Upload failed.");
     } finally {
       setLoading(false);
     }

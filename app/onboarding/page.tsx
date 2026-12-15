@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { getCurrentUser } from "@/lib/auth";
 
 type Subject = { id: string; name: string };
 
@@ -137,7 +138,7 @@ export default function OnboardingPage() {
     document.documentElement.style.background = "";
 
     (async () => {
-      const { data: auth } = await supabase.auth.getUser();
+      const { data: auth } = await getCurrentUser();
       if (!auth.user) {
         router.replace("/signin");
         return;
@@ -232,10 +233,25 @@ export default function OnboardingPage() {
     setSaving(true);
     setError("");
 
-    const { error: profileError } = await supabase
+    const profileFields = { course_of_study: course, university: universityValue, level, onboarded: true };
+    const { data: updated, error: updateError } = await supabase
       .from("profiles")
-      .update({ course_of_study: course, university: universityValue, level, onboarded: true })
-      .eq("id", userId);
+      .update(profileFields)
+      .eq("id", userId)
+      .select("id");
+
+    let profileError = updateError;
+    if (!updateError && (!updated || updated.length === 0)) {
+      // No profile row existed for this account: create it.
+      const { data: auth } = await getCurrentUser();
+      const { error: insertError } = await supabase.from("profiles").insert({
+        id: userId,
+        full_name: auth.user?.user_metadata?.full_name ?? auth.user?.user_metadata?.name ?? null,
+        email: auth.user?.email ?? null,
+        ...profileFields,
+      });
+      profileError = insertError;
+    }
 
     if (profileError) {
       setSaving(false);

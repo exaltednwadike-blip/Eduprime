@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  LayoutDashboard,
+  BarChart3,
   BookOpen,
   Layers,
   Tag,
@@ -12,15 +12,20 @@ import {
   UploadCloud,
   ArrowLeft,
   BookMarked,
+  Flag,
   Menu,
   X,
   ListChecks,
   Sun,
   Moon,
 } from "lucide-react";
+import { supabase } from "@/lib/supabase";
+
+type Theme = "light" | "dark";
 
 const navItems = [
-  { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/admin", label: "Analytics", icon: BarChart3 },
+  { href: "/admin/reports", label: "Reports", icon: Flag },
   { href: "/admin/subjects", label: "Subjects", icon: BookOpen },
   { href: "/admin/categories", label: "Categories", icon: Layers },
   { href: "/admin/topics", label: "Topics", icon: Tag },
@@ -30,43 +35,34 @@ const navItems = [
   { href: "/admin/subject-tagging", label: "Subject tagging", icon: ListChecks },
 ];
 
-export function AdminShell({ children, userEmail }: { children: React.ReactNode; userEmail: string }) {
-  const pathname = usePathname();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
-  const [theme, setTheme] = useState<"light" | "dark">("light");
+// AdminShell only mounts in the browser (the admin layout shows a spinner until
+// the admin check passes), so reading window/localStorage in initialisers is safe.
+const initialTheme = (): Theme => {
+  if (typeof window === "undefined") return "light";
+  const stored = localStorage.getItem("eduprimeTheme");
+  return stored === "dark" ? "dark" : "light";
+};
+const initialMobile = () => (typeof window === "undefined" ? false : window.innerWidth < 768);
 
-  useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth < 768);
-    check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
-  }, []);
+type SidebarProps = {
+  theme: Theme;
+  isMobile: boolean;
+  pathname: string | null;
+  userEmail: string;
+  openReports: number | null;
+  onClose: () => void;
+};
 
-  useEffect(() => {
-    const stored = localStorage.getItem("eduprimeTheme");
-    if (stored === "light" || stored === "dark") setTheme(stored);
-  }, []);
-
-  useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
-    document.documentElement.style.background = theme === "dark" ? "#0B1210" : "#F6F8F7";
-    localStorage.setItem("eduprimeTheme", theme);
-    return () => document.documentElement.removeAttribute("data-theme");
-  }, [theme]);
-
-  // Close sidebar on route change on mobile
-  useEffect(() => {
-    if (isMobile) setSidebarOpen(false);
-  }, [pathname, isMobile]);
-
+function SidebarContent({ theme, isMobile, pathname, userEmail, openReports, onClose }: SidebarProps) {
   const isActive = (href: string) =>
     pathname === href || (href !== "/admin" && !!pathname?.startsWith(href + "/"));
 
-  const SidebarContent = () => (
+  return (
     <div className="flex h-full flex-col border-r border-line bg-surface">
       <div className="flex h-16 items-center justify-between border-b border-line px-4">
         <div className="flex items-center gap-2">
+          {/* Small static logo; next/image adds nothing here. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={theme === "dark" ? "/logo-mark-dark.png" : "/logo-mark-light.png"}
             alt="EduPrime"
@@ -76,7 +72,8 @@ export function AdminShell({ children, userEmail }: { children: React.ReactNode;
         </div>
         {isMobile && (
           <button
-            onClick={() => setSidebarOpen(false)}
+            onClick={onClose}
+            aria-label="Close menu"
             className="rounded-lg p-1.5 text-muted hover:bg-raised hover:text-fg"
           >
             <X size={18} />
@@ -88,16 +85,23 @@ export function AdminShell({ children, userEmail }: { children: React.ReactNode;
         {navItems.map((item) => {
           const active = isActive(item.href);
           const Icon = item.icon;
+          const showBadge = item.href === "/admin/reports" && !!openReports;
           return (
             <Link
               key={item.href}
               href={item.href}
+              onClick={isMobile ? onClose : undefined}
               className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                 active ? "bg-primary-soft font-semibold text-primary" : "text-muted hover:bg-raised hover:text-fg"
               }`}
             >
               <Icon size={18} />
               <span className="truncate">{item.label}</span>
+              {showBadge && (
+                <span className="ml-auto rounded-full bg-danger px-1.5 py-0.5 text-[10px] font-semibold leading-none text-on-danger">
+                  {openReports}
+                </span>
+              )}
             </Link>
           );
         })}
@@ -115,13 +119,58 @@ export function AdminShell({ children, userEmail }: { children: React.ReactNode;
       </div>
     </div>
   );
+}
+
+export function AdminShell({ children, userEmail }: { children: React.ReactNode; userEmail: string }) {
+  const pathname = usePathname();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(initialMobile);
+  const [theme, setTheme] = useState<Theme>(initialTheme);
+  const [openReports, setOpenReports] = useState<number | null>(null);
+
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.style.background = theme === "dark" ? "#0B1210" : "#F6F8F7";
+    localStorage.setItem("eduprimeTheme", theme);
+    return () => document.documentElement.removeAttribute("data-theme");
+  }, [theme]);
+
+  // Open report count for the nav badge; refreshed on navigation. Hidden if the table is missing.
+  useEffect(() => {
+    let active = true;
+    supabase
+      .from("question_reports")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "open")
+      .then(({ count, error }) => {
+        if (active) setOpenReports(error ? null : count ?? 0);
+      });
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
+
+  const sidebarProps: SidebarProps = {
+    theme,
+    isMobile,
+    pathname,
+    userEmail,
+    openReports,
+    onClose: () => setSidebarOpen(false),
+  };
 
   return (
     <div className="flex min-h-screen bg-canvas text-fg">
       {/* Desktop sidebar */}
       {!isMobile && (
         <aside className="sticky top-0 z-20 h-screen w-56 flex-shrink-0">
-          <SidebarContent />
+          <SidebarContent {...sidebarProps} />
         </aside>
       )}
 
@@ -130,7 +179,7 @@ export function AdminShell({ children, userEmail }: { children: React.ReactNode;
         <>
           <div className="fixed inset-0 z-30 bg-black/60" onClick={() => setSidebarOpen(false)} />
           <aside className="fixed left-0 top-0 z-40 h-full w-64 shadow-xl">
-            <SidebarContent />
+            <SidebarContent {...sidebarProps} />
           </aside>
         </>
       )}
@@ -141,6 +190,7 @@ export function AdminShell({ children, userEmail }: { children: React.ReactNode;
           {isMobile && (
             <button
               onClick={() => setSidebarOpen(true)}
+              aria-label="Open menu"
               className="rounded-lg p-1.5 text-muted hover:bg-raised hover:text-fg"
             >
               <Menu size={20} />

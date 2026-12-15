@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { useTheme } from "@/app/dashboard/layout";
 import { BookOpen, ChevronRight } from "lucide-react";
 
 type Subject = { id: string; name: string };
@@ -12,23 +11,16 @@ type SubjectWithCount = Subject & { flashcard_count?: number };
 
 export default function FlashcardsPage() {
   const router = useRouter();
-  const { theme } = useTheme();
-  const isDark = theme === "dark";
 
   const [subjects, setSubjects] = useState<SubjectWithCount[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const panel = isDark ? "bg-[#064e23] border border-white/10" : "bg-white border border-gray-200";
-  const heading = isDark ? "text-white" : "text-gray-900";
-  const body = isDark ? "text-slate-300" : "text-gray-600";
-  const muted = isDark ? "text-slate-400" : "text-gray-500";
-  const rowHover = isDark ? "hover:bg-white/5" : "hover:bg-gray-50";
-  const divider = isDark ? "divide-white/5" : "divide-gray-100";
-
-  useEffect(() => {
-    const level = localStorage.getItem("eduprimeLevel");
-    if (!level) router.push("/onboarding");
-  }, [router]);
+  const panel = "bg-surface border border-line";
+  const heading = "text-fg";
+  const body = "text-muted";
+  const muted = "text-muted";
+  const rowHover = "hover:bg-raised";
+  const divider = "divide-line";
 
   useEffect(() => {
     const fetchSubjects = async () => {
@@ -84,8 +76,8 @@ export default function FlashcardsPage() {
     <div className="space-y-4 p-4 sm:p-6">
       <div className={`rounded-xl ${panel} p-4`}>
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#16a34a]/20">
-            <BookOpen size={20} className="text-[#16a34a]" />
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary-soft">
+            <BookOpen size={20} className="text-primary" />
           </div>
           <div>
             <h1 className={`text-lg font-bold ${heading}`}>Flashcards</h1>
@@ -97,7 +89,7 @@ export default function FlashcardsPage() {
       <div className={`rounded-xl ${panel} overflow-hidden`}>
         {loading ? (
           <div className="flex items-center justify-center p-12">
-            <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#16a34a] border-t-transparent" />
+            <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
           </div>
         ) : subjects.length === 0 ? (
           <div className={`p-8 text-center ${body}`}>
@@ -113,7 +105,7 @@ export default function FlashcardsPage() {
                 className={`flex w-full items-center justify-between px-5 py-4 text-left transition ${rowHover}`}
               >
                 <div className="flex items-center gap-4">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#16a34a]/20 text-sm font-bold text-[#16a34a]">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-soft text-sm font-bold text-primary">
                     {index + 1}
                   </div>
                   <div>

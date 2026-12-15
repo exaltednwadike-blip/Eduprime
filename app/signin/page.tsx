@@ -4,7 +4,11 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { safeNextPath, supabase } from "@/lib/supabase";
+
+// Where to go after signing in (set by proxy.ts as ?next=...).
+const nextPath = () =>
+  typeof window === "undefined" ? "/dashboard" : safeNextPath(new URLSearchParams(window.location.search).get("next"));
 import AuthShell, { GoogleButton, Notice, OrDivider, PasswordInput, fieldClass, primaryButton } from "@/components/AuthShell";
 
 export default function SignInPage() {
@@ -23,8 +27,16 @@ export default function SignInPage() {
     (async () => {
       const { data } = await supabase.auth.getUser();
       if (data.user) {
-        router.replace("/dashboard");
+        router.replace(nextPath());
         return;
+      }
+      const linkError = new URLSearchParams(window.location.search).get("error");
+      if (linkError === "link_expired") {
+        setInfo(
+          "That link has expired or was opened on a different device. If you were confirming your email, it may already be confirmed: try signing in."
+        );
+      } else if (linkError === "reset_expired") {
+        setError("That password reset link has expired or was already used. Request a new one below.");
       }
       setChecking(false);
     })();
@@ -58,7 +70,7 @@ export default function SignInPage() {
       return;
     }
 
-    router.replace("/dashboard");
+    router.replace(nextPath());
   };
 
   const handleGoogle = async () => {

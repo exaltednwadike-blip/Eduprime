@@ -32,8 +32,6 @@ export default function AdminCategoriesPage() {
   const [error, setError] = useState<string | null>(null);
 
   const fetchLookupData = async () => {
-    setLoading(true);
-    setError(null);
 
     try {
       const [subjectRes, categoryRes] = await Promise.all([
@@ -50,8 +48,8 @@ export default function AdminCategoriesPage() {
       setSubjects(subjectsData);
       setCategories(categoriesData);
       setSelectedSubjectId((prev) => prev || subjectsData[0]?.id || "");
-    } catch (err: any) {
-      setError(err.message || "Failed to load categories.");
+    } catch (err: unknown) {
+      setError((err instanceof Error ? err.message : "") || "Failed to load categories.");
     } finally {
       setLoading(false);
     }
@@ -70,7 +68,10 @@ export default function AdminCategoriesPage() {
   };
 
   useEffect(() => {
-    void fetchLookupData();
+    const run = async () => {
+      await fetchLookupData();
+    };
+    void run();
   }, []);
 
   const resetForm = () => {

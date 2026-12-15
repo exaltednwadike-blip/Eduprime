@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Search, UserPlus, Sparkles, ArrowUpRight, Waves } from "lucide-react";
+import { Search, UserPlus, UserCheck, ArrowUpRight, Hand, Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { useTheme } from "@/app/dashboard/layout";
+import { getCurrentUser } from "@/lib/auth";
+import { onlineMap } from "@/lib/notifications";
+import { useToast } from "@/components/ToastContext";
 
 type ProfileCard = {
   id: string;
@@ -12,184 +14,217 @@ type ProfileCard = {
   full_name: string | null;
   avatar_url: string | null;
   bio: string | null;
-  is_online?: boolean;
 };
 
+const initials = (p: ProfileCard) =>
+  (p.full_name || p.username || "ST")
+    .split(" ")
+    .filter(Boolean)
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+function Avatar({ person, size = 48 }: { person: ProfileCard; size?: number }) {
+  return (
+    <div
+      className="flex flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-soft text-sm font-bold text-primary"
+      style={{ width: size, height: size }}
+    >
+      {person.avatar_url ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={person.avatar_url} alt="" className="h-full w-full object-cover" />
+      ) : (
+        initials(person)
+      )}
+    </div>
+  );
+}
+
 export default function PeoplePage() {
-  const { theme } = useTheme();
-  const isDark = theme === "dark";
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const { showToast } = useToast();
+  const [userId, setUserId] = useState<string | null>(null);
   const [people, setPeople] = useState<ProfileCard[]>([]);
+  const [online, setOnline] = useState<Record<string, boolean>>({});
   const [query, setQuery] = useState("");
+  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [followingMap, setFollowingMap] = useState<Record<string, boolean>>({});
   const [waveMap, setWaveMap] = useState<Record<string, boolean>>({});
 
+  // Debounce the search box.
   useEffect(() => {
-    const load = async () => {
-      const { data: userData } = await supabase.auth.getUser();
-      const user = userData.user;
-      setCurrentUser(user);
+    const t = setTimeout(() => setSearch(query.trim()), 300);
+    return () => clearTimeout(t);
+  }, [query]);
 
-      const { data: profileData } = await supabase
+  useEffect(() => {
+    let active = true;
+
+    const load = async () => {
+      const { data: userData } = await getCurrentUser();
+      const user = userData.user;
+      if (!active) return;
+      setUserId(user?.id ?? null);
+
+      let request = supabase
         .from("profiles")
         .select("id, username, full_name, avatar_url, bio")
-        .neq("id", user?.id || "")
-        .order("username", { ascending: true })
+        .neq("id", user?.id || "00000000-0000-0000-0000-000000000000")
+        .order("full_name", { ascending: true })
         .limit(40);
 
-      const normalized = (profileData || []) as ProfileCard[];
-      const ids = normalized.map((person) => person.id);
+      // Strip characters that would break the PostgREST "or" filter.
+      const term = search.replace(/[,()%*\\]/g, " ").trim();
+      if (term) request = request.or(`full_name.ilike.%${term}%,username.ilike.%${term}%`);
 
-      let followMap: Record<string, boolean> = {};
-      let waveMapRecord: Record<string, boolean> = {};
+      const { data: profileData } = await request;
+      const list = (profileData ?? []) as ProfileCard[];
+      const ids = list.map((p) => p.id);
 
+      const follows: Record<string, boolean> = {};
+      const waves: Record<string, boolean> = {};
       if (user && ids.length > 0) {
         const [{ data: followData }, { data: waveData }] = await Promise.all([
           supabase.from("user_follows").select("following_id").eq("follower_id", user.id).in("following_id", ids),
           supabase.from("user_waves").select("receiver_id").eq("sender_id", user.id).in("receiver_id", ids),
         ]);
-
-        followMap = (followData || []).reduce((acc: Record<string, boolean>, item: any) => {
-          acc[item.following_id] = true;
-          return acc;
-        }, {});
-
-        waveMapRecord = (waveData || []).reduce((acc: Record<string, boolean>, item: any) => {
-          acc[item.receiver_id] = true;
-          return acc;
-        }, {});
+        ((followData ?? []) as { following_id: string }[]).forEach((r) => (follows[r.following_id] = true));
+        ((waveData ?? []) as { receiver_id: string }[]).forEach((r) => (waves[r.receiver_id] = true));
       }
+      const presence = await onlineMap(ids);
 
-      const { data: presenceData } = await supabase.from("user_presence").select("user_id, is_online").in("user_id", ids);
-      const onlineMap = (presenceData || []).reduce((acc: Record<string, boolean>, item: any) => {
-        acc[item.user_id] = !!item.is_online;
-        return acc;
-      }, {} as Record<string, boolean>);
-
-      setPeople(
-        normalized.map((person) => ({
-          ...person,
-          is_online: !!onlineMap[person.id],
-        }))
-      );
-      setFollowingMap(followMap);
-      setWaveMap(waveMapRecord);
+      if (!active) return;
+      setPeople(list);
+      setOnline(presence);
+      setFollowingMap(follows);
+      setWaveMap(waves);
       setLoading(false);
     };
 
-    load();
-  }, []);
-
-  const filteredPeople = useMemo(() => {
-    const term = query.trim().toLowerCase();
-    if (!term) return people;
-    return people.filter((person) => {
-      const username = (person.username || "").toLowerCase();
-      const fullName = (person.full_name || "").toLowerCase();
-      return username.includes(term) || fullName.includes(term);
-    });
-  }, [people, query]);
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [search]);
 
   const toggleFollow = async (profileId: string) => {
-    if (!currentUser) return;
-
+    if (!userId) return;
     const isFollowing = !!followingMap[profileId];
+    setFollowingMap((prev) => ({ ...prev, [profileId]: !isFollowing }));
 
-    if (isFollowing) {
-      await supabase.from("user_follows").delete().eq("follower_id", currentUser.id).eq("following_id", profileId);
-      setFollowingMap((prev) => ({ ...prev, [profileId]: false }));
-      return;
+    const { error } = isFollowing
+      ? await supabase.from("user_follows").delete().eq("follower_id", userId).eq("following_id", profileId)
+      : await supabase.from("user_follows").insert({ follower_id: userId, following_id: profileId });
+
+    if (error) {
+      setFollowingMap((prev) => ({ ...prev, [profileId]: isFollowing }));
+      showToast({ type: "error", title: "Couldn't update follow", message: error.message });
     }
-
-    await supabase.from("user_follows").insert({
-      follower_id: currentUser.id,
-      following_id: profileId,
-      created_at: new Date().toISOString(),
-    });
-    setFollowingMap((prev) => ({ ...prev, [profileId]: true }));
   };
 
   const sendWave = async (profileId: string) => {
-    if (!currentUser) return;
-    const alreadyWaved = !!waveMap[profileId];
-    if (alreadyWaved) return;
-
-    await supabase.from("user_waves").insert({
-      sender_id: currentUser.id,
-      receiver_id: profileId,
-      created_at: new Date().toISOString(),
-    });
+    if (!userId || waveMap[profileId]) return;
     setWaveMap((prev) => ({ ...prev, [profileId]: true }));
+    const { error } = await supabase.from("user_waves").insert({ sender_id: userId, receiver_id: profileId });
+    if (error) {
+      setWaveMap((prev) => ({ ...prev, [profileId]: false }));
+      showToast({ type: "error", title: "Couldn't send wave", message: error.message });
+      return;
+    }
+    showToast({ type: "success", title: "Wave sent 👋" });
   };
 
-  const card = isDark ? "bg-[#064e23] border border-white/10" : "bg-white border border-gray-200";
-  const text = isDark ? "text-white" : "text-gray-900";
-  const muted = isDark ? "text-slate-400" : "text-gray-500";
+  const onlineCount = people.filter((p) => online[p.id]).length;
 
   return (
     <div className="space-y-4 p-4 sm:p-6">
-      <div className={`rounded-xl ${card} p-4`}>
+      <div className="rounded-xl border border-line bg-surface p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className={`text-lg font-bold ${text}`}>People</h1>
-            <p className={`text-xs ${muted}`}>Connect with classmates and study partners.</p>
+            <h1 className="text-lg font-bold text-fg">People</h1>
+            <p className="text-xs text-muted">
+              Connect with classmates and study partners{onlineCount > 0 ? ` · ${onlineCount} online now` : ""}.
+            </p>
           </div>
-          <div className={`flex items-center gap-2 rounded-lg border px-3 py-2 ${isDark ? "border-white/10 bg-[#0b1f12]" : "border-gray-200 bg-white"}`}>
-            <Search size={16} className={muted} />
+          <label className="flex items-center gap-2 rounded-lg border border-line bg-canvas px-3 py-2 sm:w-72">
+            <Search size={16} className="text-muted" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search by name or username"
-              className={`w-full bg-transparent text-sm outline-none ${isDark ? "text-white placeholder:text-slate-400" : "text-gray-900 placeholder:text-gray-500"}`}
+              aria-label="Search people"
+              className="w-full bg-transparent text-sm text-fg outline-none placeholder:text-muted"
             />
-          </div>
+            {loading && search && <Loader2 size={14} className="animate-spin text-muted" />}
+          </label>
         </div>
       </div>
 
-      {loading ? (
-        <div className={`rounded-xl ${card} p-10 text-center ${muted}`}>Loading learners...</div>
-      ) : filteredPeople.length === 0 ? (
-        <div className={`rounded-xl ${card} p-10 text-center ${muted}`}>No people match your search.</div>
+      {loading && people.length === 0 ? (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-44 animate-pulse rounded-xl border border-line bg-surface" />
+          ))}
+        </div>
+      ) : people.length === 0 ? (
+        <div className="rounded-xl border border-line bg-surface p-10 text-center text-sm text-muted">
+          {search ? `No one matches "${search}".` : "No other students yet."}
+        </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {filteredPeople.map((person) => (
-            <div key={person.id} className={`rounded-xl ${card} p-4`}>
+          {people.map((person) => (
+            <div key={person.id} className="flex flex-col rounded-xl border border-line bg-surface p-4">
               <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-[#16a34a]/20 text-sm font-bold text-[#16a34a]">
-                    {person.avatar_url ? <img src={person.avatar_url} alt={person.username || "Person"} className="h-full w-full object-cover" /> : (person.username || person.full_name || "ST").slice(0,2).toUpperCase()}
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="relative">
+                    <Avatar person={person} />
+                    {online[person.id] && (
+                      <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-surface bg-primary" />
+                    )}
                   </div>
-                  <div>
-                    <Link href={`/dashboard/people/${person.id}`} className={`font-semibold ${text}`}>
+                  <div className="min-w-0">
+                    <Link href={`/dashboard/people/${person.id}`} className="block truncate font-semibold text-fg hover:text-primary">
                       {person.full_name || person.username || "Learner"}
                     </Link>
-                    <p className={`text-xs ${muted}`}>@{person.username || "student"}</p>
+                    {person.username && <p className="truncate text-xs text-muted">@{person.username}</p>}
                   </div>
                 </div>
-                <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${person.is_online ? "bg-[#16a34a]/15 text-[#22c55e]" : "bg-slate-500/10 text-slate-400"}`}>
-                  {person.is_online ? "Online" : "Offline"}
+                <span
+                  className={`flex-shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold ${
+                    online[person.id] ? "bg-primary-soft text-primary" : "bg-raised text-muted"
+                  }`}
+                >
+                  {online[person.id] ? "Online" : "Offline"}
                 </span>
               </div>
 
-              <p className={`mt-3 text-sm ${muted}`}>{person.bio || "Aspiring learner building momentum."}</p>
+              <p className="mt-3 line-clamp-2 flex-1 text-sm text-muted">{person.bio || "No bio yet."}</p>
 
               <div className="mt-4 flex gap-2">
                 <button
                   onClick={() => toggleFollow(person.id)}
-                  className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold ${followingMap[person.id] ? "border border-[#16a34a] text-[#16a34a]" : "bg-[#16a34a] text-white hover:bg-[#22c55e]"}`}
+                  className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition ${
+                    followingMap[person.id]
+                      ? "border border-primary text-primary hover:bg-primary-soft"
+                      : "bg-primary text-on-primary hover:bg-primary-hover"
+                  }`}
                 >
-                  <span className="inline-flex items-center gap-1.5"> <UserPlus size={14} /> {followingMap[person.id] ? "Following" : "Follow"}</span>
+                  {followingMap[person.id] ? <UserCheck size={14} /> : <UserPlus size={14} />}
+                  {followingMap[person.id] ? "Following" : "Follow"}
                 </button>
                 <button
                   onClick={() => sendWave(person.id)}
-                  className={`rounded-lg border px-3 py-2 text-sm font-semibold ${waveMap[person.id] ? "border-emerald-500/30 bg-emerald-500/10 text-[#22c55e]" : "border-[#16a34a] text-[#16a34a] hover:bg-[#16a34a]/10"}`}
+                  disabled={!!waveMap[person.id]}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold transition ${
+                    waveMap[person.id] ? "border-line bg-raised text-muted" : "border-primary text-primary hover:bg-primary-soft"
+                  }`}
                 >
-                  <span className="inline-flex items-center gap-1.5"> <Waves size={14} /> {waveMap[person.id] ? "Waved" : "Wave"}</span>
+                  <Hand size={14} /> {waveMap[person.id] ? "Waved" : "Wave"}
                 </button>
               </div>
 
-              <Link href={`/dashboard/people/${person.id}`} className={`mt-3 inline-flex items-center gap-1 text-sm font-medium text-[#16a34a]`}>
+              <Link href={`/dashboard/people/${person.id}`} className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary">
                 View profile <ArrowUpRight size={14} />
               </Link>
             </div>

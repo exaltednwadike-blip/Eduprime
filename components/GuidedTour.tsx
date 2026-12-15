@@ -32,6 +32,16 @@ const desktopSteps: Step[] = [
     text: "Quick revision cards built from the same questions. Flip one to see the answer.",
   },
   {
+    target: "review",
+    title: "Review",
+    text: "Questions you got wrong and bookmarked come back here on a spaced-repetition schedule, so they stick.",
+  },
+  {
+    target: "groups",
+    title: "Study groups",
+    text: "Create a group, share its invite code with classmates and chat in real time.",
+  },
+  {
     target: "leaderboard",
     title: "Leaderboard",
     text: "See how you rank against other students, this week and all time.",
@@ -68,7 +78,7 @@ const mobileSteps: Step[] = [
   {
     target: "tab-more",
     title: "More",
-    text: "Leaderboard, Progress, Notifications, Settings and your profile are all in here.",
+    text: "Review, Study groups, Leaderboard, Progress, Notifications, Settings and your profile are all in here.",
   },
 ];
 
@@ -117,6 +127,8 @@ export default function GuidedTour({
   }, [step]);
 
   useLayoutEffect(() => {
+    // Measuring the highlighted element's position must happen after layout; this is the intended use.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     measure();
   }, [measure]);
 

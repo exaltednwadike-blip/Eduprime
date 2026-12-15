@@ -110,7 +110,6 @@ export default function AdminFlashcardsPage() {
 
   useEffect(() => {
     const fetchAll = async () => {
-      setLookupLoading(true);
       const [sRes, cRes, tRes] = await Promise.all([
         supabase.from("subjects").select("id, name").order("name"),
         supabase.from("categories").select("id, subject_id, name").order("name"),
@@ -128,11 +127,11 @@ export default function AdminFlashcardsPage() {
   }, []);
 
   useEffect(() => {
-    if (!selectedTopicId) {
-      setFlashcards([]);
-      return;
-    }
-    void fetchCards(selectedTopicId);
+    if (!selectedTopicId) return;
+    const run = async () => {
+      await fetchCards(selectedTopicId);
+    };
+    void run();
   }, [selectedTopicId]);
 
   const handleSubjectChange = (id: string) => {
@@ -175,8 +174,8 @@ export default function AdminFlashcardsPage() {
       setPreview(parsed);
       setMessage(`Parsed ${parsed.length} flashcard${parsed.length === 1 ? "" : "s"}. Review and upload.`);
       setError(null);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : String(err));
       setMessage(null);
       setPreview([]);
     }
@@ -201,8 +200,8 @@ export default function AdminFlashcardsPage() {
       setFileName(null);
       setFileKey((k) => k + 1);
       await fetchCards(selectedTopicId);
-    } catch (err: any) {
-      setError(err.message || "Upload failed.");
+    } catch (err: unknown) {
+      setError((err instanceof Error ? err.message : "") || "Upload failed.");
     } finally {
       setLoading(false);
     }
@@ -262,6 +261,9 @@ export default function AdminFlashcardsPage() {
     a.click();
     URL.revokeObjectURL(url);
   };
+
+  // Hide the previous topic's list while no topic is selected.
+  const shownFlashcards = selectedTopicId ? flashcards : [];
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4 p-4 sm:p-6">
@@ -445,14 +447,14 @@ export default function AdminFlashcardsPage() {
           <div className="overflow-hidden rounded-2xl border border-line bg-surface">
             <div className="border-b border-line px-4 py-3">
               <p className="text-sm font-semibold text-fg">
-                Flashcards in this topic <span className="font-normal text-muted">({flashcards.length})</span>
+                Flashcards in this topic <span className="font-normal text-muted">({shownFlashcards.length})</span>
               </p>
             </div>
-            {flashcards.length === 0 ? (
+            {shownFlashcards.length === 0 ? (
               <p className="p-6 text-center text-sm text-muted">No flashcards in this topic yet.</p>
             ) : (
               <ul className="divide-y divide-line">
-                {flashcards.map((f) => (
+                {shownFlashcards.map((f) => (
                   <li key={f.id} className="flex items-start justify-between gap-3 px-4 py-3">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-fg">{f.front}</p>

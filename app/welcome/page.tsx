@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Download, MoreVertical, Share } from "lucide-react";
 
@@ -167,34 +167,41 @@ function AndroidPhone({ step }: { step: number }) {
   );
 }
 
+type BeforeInstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+};
+
+const subscribeNoop = () => () => {};
+const detectPlatform = (): Platform => (/iPhone|iPad|iPod/i.test(navigator.userAgent) ? "ios" : "android");
+
 export default function WelcomePage() {
   const router = useRouter();
-  const [platform, setPlatform] = useState<Platform>("android");
+  const detectedPlatform = useSyncExternalStore(subscribeNoop, detectPlatform, (): Platform => "android");
+  const [chosenPlatform, setPlatform] = useState<Platform | null>(null);
+  const platform = chosenPlatform ?? detectedPlatform;
   const [step, setStep] = useState(0);
-  const [installEvent, setInstallEvent] = useState<any>(null);
+  const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
 
   useEffect(() => {
     document.documentElement.style.background = "";
 
     const standalone =
-      window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true;
+      window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
     if (standalone) {
       router.replace("/dashboard");
       return;
     }
 
-    if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) setPlatform("ios");
-
     const onPrompt = (event: Event) => {
       event.preventDefault();
-      setInstallEvent(event);
+      setInstallEvent(event as BeforeInstallPromptEvent);
     };
     window.addEventListener("beforeinstallprompt", onPrompt);
     return () => window.removeEventListener("beforeinstallprompt", onPrompt);
   }, [router]);
 
   useEffect(() => {
-    setStep(0);
     const id = setInterval(() => setStep((s) => (s + 1) % 3), 2800);
     return () => clearInterval(id);
   }, [platform]);

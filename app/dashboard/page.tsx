@@ -12,12 +12,21 @@ import {
   Lightbulb,
   LogIn,
   Plus,
+  RotateCcw,
   Star,
   Target,
+  Timer,
+  TrendingDown,
   Zap,
 } from "lucide-react";
+import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
+import { getCurrentUser } from "@/lib/auth";
 import { useMySubjects } from "@/lib/useMySubjects";
+import { todayDateString } from "@/lib/questions";
+import { awardBadges, bumpDailyGoal, readStreak, touchStreak } from "@/lib/progress";
+import { dueReviewCount } from "@/lib/srs";
+import { getContentCounts, getWeakTopics, studyHubTopicHref, type WeakTopic } from "@/lib/insights";
 
 type ActivityEntry = {
   id: string;
@@ -92,10 +101,6 @@ function formatRelativeTime(dateStr: string) {
   return new Date(dateStr).toLocaleDateString();
 }
 
-function todayDateString() {
-  return new Date().toISOString().slice(0, 10);
-}
-
 function daysUntil(dateStr: string) {
   return Math.max(0, Math.ceil((new Date(dateStr).getTime() - Date.now()) / 86400000));
 }
@@ -111,21 +116,23 @@ function activityIcon(type?: string | null) {
   }
 }
 
-// Reads every row of a table in pages of 1000, so counts stay correct as content grows.
-async function fetchAllPages(query: (from: number, to: number) => any): Promise<any[]> {
-  const pageSize = 1000;
-  const rows: any[] = [];
-  for (let from = 0; ; from += pageSize) {
-    const { data, error } = await query(from, from + pageSize - 1);
-    if (error || !data || data.length === 0) break;
-    rows.push(...data);
-    if (data.length < pageSize) break;
-  }
-  return rows;
-}
+type Challenge = {
+  id: string;
+  question_id: string;
+  question: string;
+  option_a: string | null;
+  option_b: string | null;
+  option_c: string | null;
+  option_d: string | null;
+  correct_option: number | null;
+  explanation: string | null;
+  challenge_date: string;
+};
+
+type ChallengeAttempt = { selected_option: number; is_correct: boolean };
 
 export default function DashboardHome() {
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [level, setLevel] = useState<string>("");
   const [lastStudy, setLastStudy] = useState<LastStudy | null>(null);
 
@@ -142,13 +149,14 @@ export default function DashboardHome() {
 
   const [dailyGoal, setDailyGoal] = useState<{ target: number; completed: number } | null>(null);
   const [goalInput, setGoalInput] = useState("25");
+  const [editingGoal, setEditingGoal] = useState(false);
   const [savingGoal, setSavingGoal] = useState(false);
 
-  const [studyStreak, setStudyStreak] = useState({ current: 0, longest: 0, freeze: 0 });
-  const [challenge, setChallenge] = useState<any>(null);
-  const [challengeAttempt, setChallengeAttempt] = useState<any>(null);
+  const [studyStreak, setStudyStreak] = useState({ current: 0, longest: 0, studiedToday: false });
+  const [challenge, setChallenge] = useState<Challenge | null>(null);
+  const [challengeAttempt, setChallengeAttempt] = useState<ChallengeAttempt | null>(null);
   const [challengeChoice, setChallengeChoice] = useState<number | null>(null);
-  const [challengeFeedback, setChallengeFeedback] = useState<{ correct: boolean; explanation: string } | null>(null);
+  const [submittingChallenge, setSubmittingChallenge] = useState(false);
   const [anonymousStats, setAnonymousStats] = useState<AnonymousStat[]>([]);
   const [examCountdowns, setExamCountdowns] = useState<ExamCountdown[]>([]);
   const [examName, setExamName] = useState("");
@@ -156,200 +164,146 @@ export default function DashboardHome() {
   const [showExamForm, setShowExamForm] = useState(false);
   const [savingExam, setSavingExam] = useState(false);
 
+  const [weakTopics, setWeakTopics] = useState<WeakTopic[]>([]);
+  const [reviewDue, setReviewDue] = useState(0);
+
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const storedLevel = localStorage.getItem("eduprimeLevel");
-    if (storedLevel) setLevel(storedLevel);
-
-    try {
-      const raw = localStorage.getItem("eduprimeLastStudy");
-      if (raw) {
-        const parsed = JSON.parse(raw) as LastStudy;
-        if (parsed?.subjectId && parsed?.categoryId && parsed?.topicId) setLastStudy(parsed);
-      }
-    } catch {
-      // ignore unreadable saved position
-    }
-
     (async () => {
-      const { data } = await supabase.auth.getUser();
+      const { data } = await getCurrentUser();
+
+      const storedLevel = localStorage.getItem("eduprimeLevel");
+      if (storedLevel) setLevel(storedLevel);
+      try {
+        const raw = localStorage.getItem("eduprimeLastStudy");
+        if (raw) {
+          const parsed = JSON.parse(raw) as LastStudy;
+          if (parsed?.subjectId && parsed?.categoryId && parsed?.topicId) setLastStudy(parsed);
+        }
+      } catch {
+        // ignore unreadable saved position
+      }
+
       setUser(data.user || null);
     })();
   }, []);
 
   useEffect(() => {
     if (!user) return;
+    const userId = user.id;
+    let active = true;
 
-    const refreshStreak = async () => {
-      const { data: streakData } = await supabase
-        .from("study_streaks")
-        .select("current_streak, longest_streak, streak_freeze, last_study_date")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      if (!streakData) {
-        const { data: created } = await supabase
-          .from("study_streaks")
-          .insert({ user_id: user.id, current_streak: 1, longest_streak: 1, streak_freeze: 0, last_study_date: new Date().toISOString() })
-          .select("current_streak, longest_streak, streak_freeze")
-          .single();
-        setStudyStreak({ current: created?.current_streak || 1, longest: created?.longest_streak || 1, freeze: created?.streak_freeze || 0 });
-        return;
-      }
-
-      const today = new Date();
-      const last = streakData.last_study_date ? new Date(streakData.last_study_date) : null;
-      const diffDays = last ? Math.floor((today.getTime() - last.getTime()) / 86400000) : 99;
-
-      let nextCurrent = streakData.current_streak || 1;
-      if (!last) nextCurrent = 1;
-      else if (diffDays === 0) nextCurrent = streakData.current_streak || 1;
-      else if (diffDays === 1) nextCurrent = (streakData.current_streak || 0) + 1;
-      else nextCurrent = 1;
-
-      const nextLongest = Math.max(streakData.longest_streak || 0, nextCurrent);
-      const nextFreeze = streakData.streak_freeze || 0;
-
-      await supabase
-        .from("study_streaks")
-        .upsert(
-          {
-            user_id: user.id,
-            current_streak: nextCurrent,
-            longest_streak: nextLongest,
-            streak_freeze: nextFreeze,
-            last_study_date: new Date().toISOString(),
-          },
-          { onConflict: "user_id" }
-        );
-
-      setStudyStreak({ current: nextCurrent, longest: nextLongest, freeze: nextFreeze });
+    const loadStreak = async () => {
+      const streak = await readStreak(userId);
+      if (active) setStudyStreak(streak);
     };
 
     const loadDailyChallenge = async () => {
-      const today = new Date().toISOString().slice(0, 10);
-      const { data: challengeData } = await supabase
-        .from("daily_challenges")
-        .select("id, question, option_a, option_b, option_c, option_d, correct_option, explanation, challenge_date")
-        .eq("challenge_date", today)
-        .maybeSingle();
-
-      setChallenge(challengeData || null);
-
-      if (challengeData) {
-        const { data: attemptData } = await supabase
-          .from("daily_challenge_attempts")
-          .select("selected_option, correct, explanation")
-          .eq("user_id", user.id)
-          .eq("challenge_id", challengeData.id)
-          .maybeSingle();
-        setChallengeAttempt(attemptData || null);
+      const { data, error } = await supabase.rpc("get_daily_challenge");
+      if (!active) return;
+      if (error || !data) {
+        setChallenge(null);
+        return;
       }
+      const ch = data as Challenge;
+      setChallenge(ch);
+
+      const { data: attemptData } = await supabase
+        .from("daily_challenge_attempts")
+        .select("selected_option, is_correct")
+        .eq("user_id", userId)
+        .eq("challenge_id", ch.id)
+        .maybeSingle();
+      if (active) setChallengeAttempt((attemptData as ChallengeAttempt | null) ?? null);
     };
 
     const loadAnonymousStats = async () => {
-      const { data } = await supabase
-        .from("anonymous_study_stats")
-        .select("subject, students_studied_today, questions_answered_today")
-        .limit(3);
-      setAnonymousStats((data || []) as AnonymousStat[]);
+      const { data, error } = await supabase.rpc("community_stats_today");
+      if (!active) return;
+      setAnonymousStats(error || !Array.isArray(data) ? [] : (data as AnonymousStat[]).slice(0, 3));
     };
 
     const loadExamCountdowns = async () => {
       const { data } = await supabase
         .from("exam_countdowns")
         .select("id, exam_name, exam_date")
-        .eq("user_id", user.id)
+        .eq("user_id", userId)
+        .gte("exam_date", todayDateString())
         .order("exam_date", { ascending: true })
         .limit(3);
-      setExamCountdowns((data || []) as ExamCountdown[]);
+      if (active) setExamCountdowns((data || []) as ExamCountdown[]);
     };
 
-    void Promise.all([refreshStreak(), loadDailyChallenge(), loadAnonymousStats(), loadExamCountdowns()]);
+    const loadInsights = async () => {
+      const [weak, due] = await Promise.all([getWeakTopics(userId, 3), dueReviewCount(userId)]);
+      if (!active) return;
+      setWeakTopics(weak);
+      setReviewDue(due);
+    };
 
     const fetchAll = async () => {
-      setLoading(true);
+      const counts = await getContentCounts();
+      if (!active) return;
+      setQuestionCounts(counts.bySubject);
 
-      const [categoryRows, topicRows, questionRows] = await Promise.all([
-        fetchAllPages((a, b) => supabase.from("categories").select("id, subject_id").order("id").range(a, b)),
-        fetchAllPages((a, b) => supabase.from("topics").select("id, category_id").order("id").range(a, b)),
-        fetchAllPages((a, b) => supabase.from("questions").select("id, topic_id").order("id").range(a, b)),
+      const [attemptsRes, cbtRes, activityRes, goalRes] = await Promise.all([
+        supabase.from("question_attempts").select("question_id, subject_id, correct").eq("user_id", userId),
+        supabase.from("cbt_results").select("percentage, created_at").eq("user_id", userId),
+        supabase
+          .from("user_activity")
+          .select("id, title, description, type, created_at")
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false })
+          .limit(3),
+        supabase
+          .from("daily_goals")
+          .select("target, completed")
+          .eq("user_id", userId)
+          .eq("goal_date", todayDateString())
+          .maybeSingle(),
       ]);
+      if (!active) return;
 
-      const categoryToSubject: Record<string, string> = {};
-      categoryRows.forEach((c: any) => {
-        categoryToSubject[String(c.id)] = String(c.subject_id);
-      });
-      const topicToSubject: Record<string, string> = {};
-      topicRows.forEach((t: any) => {
-        const subjId = categoryToSubject[String(t.category_id)];
-        if (subjId) topicToSubject[String(t.id)] = subjId;
-      });
+      const attemptsData = (attemptsRes.data ?? []) as { question_id: string; subject_id: string | null; correct: boolean }[];
+      const cbtData = (cbtRes.data ?? []) as { percentage: number | string | null }[];
 
-      const countsBySubject: Record<string, number> = {};
-      questionRows.forEach((q: any) => {
-        const subjId = topicToSubject[String(q.topic_id)];
-        if (subjId) countsBySubject[subjId] = (countsBySubject[subjId] || 0) + 1;
-      });
-      setQuestionCounts(countsBySubject);
-
-      const [{ data: attemptsData }, { data: cbtData }, { data: activityData }, { data: goalData }] =
-        await Promise.all([
-          supabase.from("question_attempts").select("question_id, subject_id, correct").eq("user_id", user.id),
-          supabase.from("cbt_results").select("percentage, created_at").eq("user_id", user.id),
-          supabase
-            .from("user_activity")
-            .select("id, title, description, type, created_at")
-            .eq("user_id", user.id)
-            .order("created_at", { ascending: false })
-            .limit(3),
-          supabase
-            .from("daily_goals")
-            .select("target, completed")
-            .eq("user_id", user.id)
-            .eq("goal_date", todayDateString())
-            .maybeSingle(),
-        ]);
-
-      setQuestionsAnswered(attemptsData?.length || 0);
-
-      setCbtTestsTaken(cbtData?.length || 0);
-      if (cbtData && cbtData.length > 0) {
-        const avg = cbtData.reduce((sum: number, r: any) => sum + Number(r.percentage || 0), 0) / cbtData.length;
-        setAverageScore(Math.round(avg));
-      } else {
-        setAverageScore(0);
-      }
+      setQuestionsAnswered(attemptsData.length);
+      setCbtTestsTaken(cbtData.length);
+      setAverageScore(
+        cbtData.length > 0
+          ? Math.round(cbtData.reduce((sum, r) => sum + Number(r.percentage || 0), 0) / cbtData.length)
+          : 0
+      );
 
       const correctBySubject: Record<string, Set<string>> = {};
-      (attemptsData || []).forEach((a: any) => {
+      attemptsData.forEach((a) => {
         if (a.correct && a.subject_id) {
           const key = String(a.subject_id);
-          if (!correctBySubject[key]) correctBySubject[key] = new Set();
+          correctBySubject[key] ??= new Set();
           correctBySubject[key].add(String(a.question_id));
         }
       });
       const progressBySubject: Record<string, number> = {};
-      Object.keys(countsBySubject).forEach((subjId) => {
-        const total = countsBySubject[subjId];
+      Object.entries(counts.bySubject).forEach(([subjId, total]) => {
         const correct = correctBySubject[subjId]?.size || 0;
         progressBySubject[subjId] = total > 0 ? Math.min(100, Math.round((correct / total) * 100)) : 0;
       });
       setSubjectProgress(progressBySubject);
 
-      setRecentActivity((activityData || []) as ActivityEntry[]);
-
-      if (goalData) {
-        setDailyGoal({ target: goalData.target, completed: goalData.completed });
-      } else {
-        setDailyGoal(null);
-      }
+      setRecentActivity((activityRes.data || []) as ActivityEntry[]);
+      const goal = goalRes.data as { target: number; completed: number } | null;
+      setDailyGoal(goal ? { target: goal.target, completed: goal.completed ?? 0 } : null);
+      if (goal) setGoalInput(String(goal.target));
 
       setLoading(false);
     };
 
-    void fetchAll();
+    void Promise.all([loadStreak(), loadDailyChallenge(), loadAnonymousStats(), loadExamCountdowns(), loadInsights(), fetchAll()]);
+
+    return () => {
+      active = false;
+    };
   }, [user]);
 
   const firstName = useMemo(() => {
@@ -366,7 +320,7 @@ export default function DashboardHome() {
   }, []);
 
   const tipOfTheDay = useMemo(() => {
-    const seed = new Date().toISOString().slice(0, 10);
+    const seed = todayDateString();
     let hash = 0;
     for (let i = 0; i < seed.length; i += 1) {
       hash = (hash * 31 + seed.charCodeAt(i)) | 0;
@@ -382,40 +336,58 @@ export default function DashboardHome() {
 
   const saveGoal = async () => {
     if (!user) return;
-    const n = Math.max(1, Number(goalInput) || 25);
+    const n = Math.max(1, Math.min(1000, Number(goalInput) || 25));
     setSavingGoal(true);
-    const { error } = await supabase
+    const today = todayDateString();
+    // Keep today's progress when the target changes.
+    const { data: existing } = await supabase
       .from("daily_goals")
-      .upsert(
-        { user_id: user.id, goal_date: todayDateString(), target: n, completed: 0 },
-        { onConflict: "user_id,goal_date" }
-      );
+      .select("id, completed")
+      .eq("user_id", user.id)
+      .eq("goal_date", today)
+      .maybeSingle();
+    const { error } = existing
+      ? await supabase.from("daily_goals").update({ target: n }).eq("id", existing.id)
+      : await supabase.from("daily_goals").insert({ user_id: user.id, goal_date: today, target: n, completed: 0 });
     if (!error) {
-      setDailyGoal({ target: n, completed: 0 });
+      setDailyGoal({ target: n, completed: existing?.completed ?? 0 });
+      setEditingGoal(false);
     }
     setSavingGoal(false);
   };
 
   const submitDailyChallenge = async () => {
-    if (!user || !challenge || challengeChoice === null) return;
+    if (!user || !challenge || challengeChoice === null || challengeAttempt || submittingChallenge) return;
+    setSubmittingChallenge(true);
 
-    const isCorrect = challengeChoice === Number(challenge.correct_option);
-    const explanation = challenge.explanation || "Try again tomorrow for another challenge.";
+    const isCorrect = challengeChoice === challenge.correct_option;
+    const { data: existing } = await supabase
+      .from("daily_challenge_attempts")
+      .select("selected_option, is_correct")
+      .eq("user_id", user.id)
+      .eq("challenge_id", challenge.id)
+      .maybeSingle();
 
-    await supabase.from("daily_challenge_attempts").upsert(
-      {
-        user_id: user.id,
-        challenge_id: challenge.id,
-        selected_option: challengeChoice,
-        correct: isCorrect,
-        explanation,
-        answered_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id,challenge_id" }
-    );
+    if (existing) {
+      setChallengeAttempt(existing as ChallengeAttempt);
+      setSubmittingChallenge(false);
+      return;
+    }
 
-    setChallengeAttempt({ selected_option: challengeChoice, correct: isCorrect, explanation });
-    setChallengeFeedback({ correct: isCorrect, explanation });
+    const { error } = await supabase.from("daily_challenge_attempts").insert({
+      user_id: user.id,
+      challenge_id: challenge.id,
+      selected_option: challengeChoice,
+      is_correct: isCorrect,
+    });
+    if (!error) {
+      setChallengeAttempt({ selected_option: challengeChoice, is_correct: isCorrect });
+      await Promise.all([touchStreak(user.id), bumpDailyGoal(user.id, 1)]);
+      await awardBadges(user.id);
+      setDailyGoal((g) => (g ? { ...g, completed: g.completed + 1 } : g));
+      setStudyStreak(await readStreak(user.id));
+    }
+    setSubmittingChallenge(false);
   };
 
   const addExamCountdown = async () => {
@@ -441,10 +413,9 @@ export default function DashboardHome() {
   };
 
   const challengeOptionClass = (index: number) => {
-    if (challengeAttempt) {
+    if (challengeAttempt && challenge) {
       const picked = Number(challengeAttempt.selected_option);
-      const right = Number(challenge?.correct_option);
-      if (index === right) return "border-primary bg-primary-soft text-fg";
+      if (index === challenge.correct_option) return "border-primary bg-primary-soft text-fg";
       if (index === picked) return "border-danger bg-danger-soft text-fg";
       return "border-line bg-surface text-muted";
     }
@@ -453,11 +424,9 @@ export default function DashboardHome() {
       : "border-line bg-surface text-fg hover:border-primary";
   };
 
-  const challengeResult =
-    challengeFeedback ??
-    (challengeAttempt
-      ? { correct: !!challengeAttempt.correct, explanation: challengeAttempt.explanation || "" }
-      : null);
+  const challengeResult = challengeAttempt
+    ? { correct: !!challengeAttempt.is_correct, explanation: challenge?.explanation || "" }
+    : null;
 
   const resumeHref = lastStudy
     ? `/dashboard/study-hub/${lastStudy.subjectId}/${lastStudy.categoryId}/${lastStudy.topicId}${lastStudy.index > 0 ? `?q=${lastStudy.index}` : ""}`
@@ -480,8 +449,7 @@ export default function DashboardHome() {
     },
   ];
 
-  const showMore =
-    true; // tip and exam countdown are always shown, so the section always has content
+  const goalPercent = dailyGoal ? Math.min(100, Math.round((dailyGoal.completed / dailyGoal.target) * 100)) : 0;
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4 p-4 sm:p-6">
@@ -542,6 +510,65 @@ export default function DashboardHome() {
         ))}
       </section>
 
+      {/* Review + mock exam */}
+      <section className="grid grid-cols-2 gap-2 sm:gap-3">
+        <Link href="/dashboard/review" className={`${card} flex items-center gap-3 transition hover:bg-raised`}>
+          <span className={iconTile}>
+            <RotateCcw size={18} />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-fg">Review</p>
+            <p className="truncate text-xs text-muted">
+              {reviewDue > 0 ? `${reviewDue} due now` : "Mistakes & bookmarks"}
+            </p>
+          </div>
+        </Link>
+        <Link href="/dashboard/cbt/mock" className={`${card} flex items-center gap-3 transition hover:bg-raised`}>
+          <span className={iconTile}>
+            <Timer size={18} />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-fg">Mock exam</p>
+            <p className="truncate text-xs text-muted">Mixed subjects, timed</p>
+          </div>
+        </Link>
+      </section>
+
+      {/* Weak topics */}
+      {weakTopics.length > 0 && (
+        <section className={card}>
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[10px] bg-danger-soft text-danger">
+              <TrendingDown size={18} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-fg">Topics to work on</p>
+              <p className="text-xs text-muted">Where you get the most questions wrong</p>
+            </div>
+            <Link href="/dashboard/progress" className="text-xs font-medium text-primary hover:underline">
+              See all
+            </Link>
+          </div>
+          <div className="mt-3 divide-y divide-line">
+            {weakTopics.map((t) => (
+              <Link
+                key={t.topicId}
+                href={studyHubTopicHref(t)}
+                className="flex items-center justify-between gap-3 py-2.5 text-sm transition hover:text-primary"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate font-medium text-fg">{t.topicName}</span>
+                  <span className="block truncate text-xs text-muted">{t.subjectName}</span>
+                </span>
+                <span className="flex-shrink-0 text-xs font-medium text-danger">
+                  {t.accuracy}% of {t.attempts}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Daily goal */}
       <section className={card}>
         <div className="flex items-center gap-3">
@@ -556,19 +583,28 @@ export default function DashboardHome() {
                 : "Set how many questions you want to answer each day."}
             </p>
           </div>
-          {dailyGoal && (
-            <Link href="/dashboard/study-hub" className={primaryButton}>
-              Start
-            </Link>
+          {dailyGoal && !editingGoal && (
+            <>
+              <button
+                type="button"
+                onClick={() => setEditingGoal(true)}
+                className="text-xs font-medium text-muted hover:text-fg"
+              >
+                Change
+              </button>
+              <Link href="/dashboard/study-hub" className={primaryButton}>
+                {goalPercent >= 100 ? "Keep going" : "Start"}
+              </Link>
+            </>
           )}
         </div>
 
-        {dailyGoal ? (
+        {dailyGoal && !editingGoal ? (
           <div className="mt-3 flex items-center gap-3">
             <div className="h-1 flex-1 overflow-hidden rounded-full bg-line">
               <div
                 className="h-full rounded-full bg-primary transition-all duration-300"
-                style={{ width: `${Math.min(100, Math.round((dailyGoal.completed / dailyGoal.target) * 100))}%` }}
+                style={{ width: `${goalPercent}%` }}
               />
             </div>
             <span className="whitespace-nowrap text-xs text-muted">
@@ -586,8 +622,13 @@ export default function DashboardHome() {
               aria-label="Daily question goal"
             />
             <button onClick={saveGoal} disabled={savingGoal} className={primaryButton}>
-              {savingGoal ? "Saving..." : "Set goal"}
+              {savingGoal ? "Saving..." : dailyGoal ? "Save" : "Set goal"}
             </button>
+            {editingGoal && (
+              <button onClick={() => setEditingGoal(false)} className={secondaryButton}>
+                Cancel
+              </button>
+            )}
           </div>
         )}
       </section>
@@ -647,8 +688,7 @@ export default function DashboardHome() {
       </section>
 
       {/* Also today */}
-      {showMore && (
-        <section className="space-y-3">
+      <section className="space-y-3">
           <h2 className="text-sm font-semibold text-fg">Also today</h2>
 
           <div className="grid gap-3 md:grid-cols-2">
@@ -743,8 +783,12 @@ export default function DashboardHome() {
                 </div>
 
                 {!challengeAttempt && (
-                  <button onClick={submitDailyChallenge} disabled={challengeChoice === null} className={`${primaryButton} mt-3`}>
-                    Submit answer
+                  <button
+                    onClick={submitDailyChallenge}
+                    disabled={challengeChoice === null || submittingChallenge}
+                    className={`${primaryButton} mt-3`}
+                  >
+                    {submittingChallenge ? "Checking..." : "Submit answer"}
                   </button>
                 )}
 
@@ -802,7 +846,6 @@ export default function DashboardHome() {
             )}
           </div>
         </section>
-      )}
     </div>
   );
 }

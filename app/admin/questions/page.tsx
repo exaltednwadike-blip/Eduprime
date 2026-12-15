@@ -102,9 +102,6 @@ export default function AdminQuestionsPage() {
       return;
     }
 
-    setLoading(true);
-    setError(null);
-
     const { data, error: queryError } = await supabase
       .from("questions")
       .select("id, topic_id, question, type, answer, explanation, option_a, option_b, option_c, option_d, correct_option, year")
@@ -121,62 +118,6 @@ export default function AdminQuestionsPage() {
     setQuestions((data ?? []) as Question[]);
     setLoading(false);
   };
-
-  const loadLookupData = async () => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const [subjectRes, categoryRes, topicRes] = await Promise.all([
-        supabase.from("subjects").select("id, name").order("name", { ascending: true }),
-        supabase.from("categories").select("id, subject_id, name").order("name", { ascending: true }),
-        supabase.from("topics").select("id, category_id, name").order("name", { ascending: true }),
-      ]);
-
-      if (subjectRes.error) throw new Error(subjectRes.error.message);
-      if (categoryRes.error) throw new Error(categoryRes.error.message);
-      if (topicRes.error) throw new Error(topicRes.error.message);
-
-      const subjectsData = (subjectRes.data ?? []) as Subject[];
-      const categoriesData = (categoryRes.data ?? []) as Category[];
-      const topicsData = (topicRes.data ?? []) as Topic[];
-
-      setSubjects(subjectsData);
-      setCategories(categoriesData);
-      setTopics(topicsData);
-
-      if (subjectsData.length > 0) {
-        const firstSubjectId = subjectsData[0].id;
-        setSelectedSubjectId(firstSubjectId);
-
-        const firstCategory = categoriesData.find((category) => category.subject_id === firstSubjectId);
-        if (firstCategory) {
-          setSelectedCategoryId(firstCategory.id);
-          const firstTopic = topicsData.find((topic) => topic.category_id === firstCategory.id);
-          if (firstTopic) {
-            setSelectedTopicId(firstTopic.id);
-          }
-        }
-      }
-    } catch (err: any) {
-      setError(err.message || "Failed to load lookup data.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    void loadLookupData();
-  }, []);
-
-  useEffect(() => {
-    if (!selectedTopicId) {
-      setQuestions([]);
-      return;
-    }
-
-    void fetchQuestions(selectedTopicId);
-  }, [selectedTopicId]);
 
   const handleSubjectChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
     setSelectedSubjectId(event.target.value);
@@ -245,17 +186,20 @@ export default function AdminQuestionsPage() {
       await fetchQuestions(selectedTopicId);
       resetForm();
       window.scrollTo({ top: 0, behavior: "smooth" });
-    } catch (err: any) {
-      setError(err.message || "Unable to save question.");
+    } catch (err: unknown) {
+      setError((err instanceof Error ? err.message : "") || "Unable to save question.");
     } finally {
       setLoading(false);
     }
   };
 
-  const startEditing = (question: Question) => {
-    const topic = topics.find((entry) => entry.id === question.topic_id);
-    const category = categories.find((entry) => entry.id === topic?.category_id);
-    const subject = subjects.find((entry) => entry.id === category?.subject_id);
+  const startEditing = (
+    question: Question,
+    lookup: { subjects: Subject[]; categories: Category[]; topics: Topic[] } = { subjects, categories, topics }
+  ) => {
+    const topic = lookup.topics.find((entry) => entry.id === question.topic_id);
+    const category = lookup.categories.find((entry) => entry.id === topic?.category_id);
+    const subject = lookup.subjects.find((entry) => entry.id === category?.subject_id);
 
     if (subject) setSelectedSubjectId(subject.id);
     if (category) setSelectedCategoryId(category.id);
@@ -275,6 +219,79 @@ export default function AdminQuestionsPage() {
 
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  const loadLookupData = async () => {
+
+    try {
+      const [subjectRes, categoryRes, topicRes] = await Promise.all([
+        supabase.from("subjects").select("id, name").order("name", { ascending: true }),
+        supabase.from("categories").select("id, subject_id, name").order("name", { ascending: true }),
+        supabase.from("topics").select("id, category_id, name").order("name", { ascending: true }),
+      ]);
+
+      if (subjectRes.error) throw new Error(subjectRes.error.message);
+      if (categoryRes.error) throw new Error(categoryRes.error.message);
+      if (topicRes.error) throw new Error(topicRes.error.message);
+
+      const subjectsData = (subjectRes.data ?? []) as Subject[];
+      const categoriesData = (categoryRes.data ?? []) as Category[];
+      const topicsData = (topicRes.data ?? []) as Topic[];
+
+      setSubjects(subjectsData);
+      setCategories(categoriesData);
+      setTopics(topicsData);
+
+      // Opened from Analytics or Reports with ?edit=<question id>
+      const editId = new URLSearchParams(window.location.search).get("edit");
+      if (editId) {
+        const { data: target } = await supabase
+          .from("questions")
+          .select("id, topic_id, question, type, answer, explanation, option_a, option_b, option_c, option_d, correct_option, year")
+          .eq("id", editId)
+          .maybeSingle();
+        if (target) {
+          startEditing(target as Question, { subjects: subjectsData, categories: categoriesData, topics: topicsData });
+          return;
+        }
+      }
+
+      if (subjectsData.length > 0) {
+        const firstSubjectId = subjectsData[0].id;
+        setSelectedSubjectId(firstSubjectId);
+
+        const firstCategory = categoriesData.find((category) => category.subject_id === firstSubjectId);
+        if (firstCategory) {
+          setSelectedCategoryId(firstCategory.id);
+          const firstTopic = topicsData.find((topic) => topic.category_id === firstCategory.id);
+          if (firstTopic) {
+            setSelectedTopicId(firstTopic.id);
+          }
+        }
+      }
+    } catch (err: unknown) {
+      setError((err instanceof Error ? err.message : "") || "Failed to load lookup data.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const run = async () => {
+      await loadLookupData();
+    };
+    void run();
+    // Load lookups once on mount; loadLookupData only reads stable setters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!selectedTopicId) return;
+    const run = async () => {
+      await fetchQuestions(selectedTopicId);
+    };
+    void run();
+  }, [selectedTopicId]);
+
 
   const handleDelete = async (question: Question) => {
     if (!window.confirm("Delete this question?")) {
@@ -304,6 +321,9 @@ export default function AdminQuestionsPage() {
       </div>
     );
   }
+
+  // Hide the previous topic's list while no topic is selected.
+  const shownQuestions = selectedTopicId ? questions : [];
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4 p-4 sm:p-6">
@@ -470,15 +490,15 @@ export default function AdminQuestionsPage() {
       <div className="overflow-hidden rounded-2xl border border-line bg-surface">
         <div className="border-b border-line px-4 py-3">
           <p className="text-sm font-semibold text-fg">
-            Questions in this topic <span className="font-normal text-muted">({questions.length})</span>
+            Questions in this topic <span className="font-normal text-muted">({shownQuestions.length})</span>
           </p>
         </div>
 
-        {questions.length === 0 ? (
+        {shownQuestions.length === 0 ? (
           <p className="p-6 text-center text-sm text-muted">No questions available for this topic.</p>
         ) : (
           <ul className="divide-y divide-line">
-            {questions.map((question) => (
+            {shownQuestions.map((question) => (
               <li key={question.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm text-fg">{truncateText(question.question ?? "")}</p>

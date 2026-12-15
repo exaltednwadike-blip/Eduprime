@@ -30,9 +30,6 @@ export default function AdminSubjectsPage() {
   const [error, setError] = useState<string | null>(null);
 
   const fetchSubjects = async () => {
-    setLoading(true);
-    setError(null);
-
     const { data, error: queryError } = await supabase
       .from("subjects")
       .select("id, name, description")
@@ -45,11 +42,15 @@ export default function AdminSubjectsPage() {
     }
 
     setSubjects((data ?? []) as Subject[]);
+    setError(null);
     setLoading(false);
   };
 
   useEffect(() => {
-    void fetchSubjects();
+    const run = async () => {
+      await fetchSubjects();
+    };
+    void run();
   }, []);
 
   const resetForm = () => {

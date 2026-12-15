@@ -2,8 +2,22 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { getCurrentUser } from "@/lib/auth";
 
 export type Subject = { id: string; name: string; description: string | null };
+
+async function fetchMySubjects(): Promise<{ subjects: Subject[]; ids: string[] }> {
+  const { data: authData } = await getCurrentUser();
+  const { data: subjectData } = await supabase.from("subjects").select("id, name, description").order("name");
+
+  let ids: string[] = [];
+  if (authData.user) {
+    const { data: chosen } = await supabase.from("user_subjects").select("subject_id").eq("user_id", authData.user.id);
+    ids = (chosen || []).map((row: { subject_id: string | number }) => String(row.subject_id));
+  }
+
+  return { subjects: ((subjectData as Subject[]) || []).map((s) => ({ ...s, id: String(s.id) })), ids };
+}
 
 /**
  * Returns the subjects a student has chosen to offer.
@@ -14,39 +28,33 @@ export function useMySubjects() {
   const [chosenIds, setChosenIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
+  useEffect(() => {
+    let active = true;
+    fetchMySubjects().then(({ subjects, ids }) => {
+      if (!active) return;
+      setAllSubjects(subjects);
+      setChosenIds(ids);
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const load = useCallback(async () => {
     setLoading(true);
-
-    const { data: authData } = await supabase.auth.getUser();
-    const { data: subjectData } = await supabase
-      .from("subjects")
-      .select("id, name, description")
-      .order("name");
-
-    let ids: string[] = [];
-    if (authData.user) {
-      const { data: chosen } = await supabase
-        .from("user_subjects")
-        .select("subject_id")
-        .eq("user_id", authData.user.id);
-      ids = (chosen || []).map((row: { subject_id: string | number }) => String(row.subject_id));
-    }
-
-    setAllSubjects(((subjectData as Subject[]) || []).map((s) => ({ ...s, id: String(s.id) })));
+    const { subjects, ids } = await fetchMySubjects();
+    setAllSubjects(subjects);
     setChosenIds(ids);
     setLoading(false);
   }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
 
   const hasChosen = chosenIds.length > 0;
   const subjects = hasChosen ? allSubjects.filter((s) => chosenIds.includes(s.id)) : allSubjects;
 
   const saveChoice = useCallback(
     async (ids: string[]): Promise<{ error: string | null }> => {
-      const { data: authData } = await supabase.auth.getUser();
+      const { data: authData } = await getCurrentUser();
       const user = authData.user;
       if (!user) return { error: "You are not signed in." };
 
