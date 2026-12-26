@@ -8,7 +8,7 @@ import { usePathname, useRouter } from "next/navigation";
 import type { User as AuthUser } from "@supabase/supabase-js";
 import {
   Home,
-  BookOpen,
+  CalendarDays,
   Monitor,
   Users,
   BarChart2,
@@ -21,7 +21,7 @@ import {
   Moon,
   BookMarked,
   Trophy,
-  MoreHorizontal,
+  Menu,
   RotateCcw,
   MessagesSquare,
 } from "lucide-react";
@@ -45,29 +45,23 @@ export function useTheme() {
 
 const sidebarItems = [
   { key: "home", label: "Home", href: "/dashboard", icon: Home },
-  { key: "study-hub", label: "Study Hub", href: "/dashboard/study-hub", icon: BookOpen },
   { key: "cbt", label: "CBT Simulator", href: "/dashboard/cbt", icon: Monitor },
   { key: "flashcards", label: "Flashcards", href: "/dashboard/flashcards", icon: BookMarked },
   { key: "review", label: "Review", href: "/dashboard/review", icon: RotateCcw },
   { key: "groups", label: "Groups", href: "/dashboard/groups", icon: MessagesSquare },
   { key: "people", label: "People", href: "/dashboard/people", icon: Users },
   { key: "leaderboard", label: "Leaderboard", href: "/dashboard/leaderboard", icon: Trophy },
+  { key: "today", label: "My day", href: "/dashboard/today", icon: CalendarDays },
   { key: "progress", label: "Progress", href: "/dashboard/progress", icon: BarChart2 },
   { key: "notifications", label: "Notifications", href: "/dashboard/notifications", icon: BellIcon },
   { key: "settings", label: "Settings", href: "/dashboard/settings", icon: SettingsIcon },
   { key: "profile", label: "Profile", href: "/dashboard/profile", icon: User },
 ];
 
-const tabItems = [
-  { key: "home", label: "Home", href: "/dashboard", icon: Home },
-  { key: "study-hub", label: "Study", href: "/dashboard/study-hub", icon: BookOpen },
-  { key: "cbt", label: "CBT", href: "/dashboard/cbt", icon: Monitor },
-  { key: "flashcards", label: "Cards", href: "/dashboard/flashcards", icon: BookMarked },
-];
-
 const titleMap: Record<string, string> = {
-  "/dashboard": "Dashboard",
-  "/dashboard/study-hub": "Study Hub",
+  "/dashboard": "Home",
+  "/dashboard/study-hub": "Study",
+  "/dashboard/today": "My day",
   "/dashboard/cbt": "CBT Simulator",
   "/dashboard/flashcards": "Flashcards",
   "/dashboard/review": "Review",
@@ -81,7 +75,8 @@ const titleMap: Record<string, string> = {
 };
 
 const isActivePath = (pathname: string | null, href: string) =>
-  pathname === href || (href !== "/dashboard" && !!pathname?.startsWith(href + "/"));
+  pathname === href ||
+  (href === "/dashboard" ? !!pathname?.startsWith("/dashboard/study-hub/") : !!pathname?.startsWith(href + "/"));
 
 const getInitials = (name?: string | null, email?: string | null) => {
   if (name) return name.split(" ").filter(Boolean).map((n) => n[0]?.toUpperCase() ?? "").slice(0, 2).join("");
@@ -311,7 +306,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const match = Object.keys(titleMap)
       .filter((key) => key !== "/dashboard" && path.startsWith(key + "/"))
       .sort((a, b) => b.length - a.length)[0];
-    return match ? titleMap[match] : "Dashboard";
+    return match ? titleMap[match] : "Home";
   }, [pathname]);
 
   if (!authChecked) {
@@ -351,12 +346,20 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
             <div className="flex min-h-screen flex-1 flex-col overflow-hidden">
               <header className="flex h-14 flex-shrink-0 items-center justify-between border-b border-line bg-surface px-4 sm:px-6">
-                <h2 className="text-base font-semibold text-fg">{pageTitle}</h2>
+                {isMobile ? (
+                  <Link href="/dashboard" aria-label="EduPrime home">
+                    <Image src={isDark ? "/logo-mark-dark.png" : "/logo-mark-light.png"} alt="EduPrime" width={120} height={36} className="h-8 w-auto" priority />
+                  </Link>
+                ) : (
+                  <h2 className="text-base font-semibold text-fg">{pageTitle}</h2>
+                )}
 
                 <div className="flex items-center gap-1">
-                  <button onClick={value.toggle} className="rounded-lg p-2 text-muted transition hover:bg-raised hover:text-fg" title="Toggle theme">
-                    {isDark ? <Sun size={18} /> : <Moon size={18} />}
-                  </button>
+                  {!isMobile && (
+                    <button onClick={value.toggle} className="rounded-lg p-2 text-muted transition hover:bg-raised hover:text-fg" title="Toggle theme">
+                      {isDark ? <Sun size={18} /> : <Moon size={18} />}
+                    </button>
+                  )}
                   <Link
                     href="/dashboard/notifications"
                     className="relative rounded-lg p-2 text-muted transition hover:bg-raised hover:text-fg"
@@ -369,50 +372,31 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                       </span>
                     )}
                   </Link>
-                  <Link href="/dashboard/profile" className="ml-1 flex items-center gap-2">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary">
-                      {getInitials(fullName, user?.email)}
-                    </div>
-                    <span className="hidden text-sm font-medium capitalize text-fg sm:block">{getFirstName(fullName, user?.email)}</span>
-                  </Link>
+                  {isMobile ? (
+                    <button
+                      type="button"
+                      data-tour="menu"
+                      onClick={() => setSidebarOpen(true)}
+                      className="rounded-lg p-2 text-muted transition hover:bg-raised hover:text-fg"
+                      aria-label="Open menu"
+                    >
+                      <Menu size={22} />
+                    </button>
+                  ) : (
+                    <Link href="/dashboard/profile" className="ml-1 flex items-center gap-2">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary">
+                        {getInitials(fullName, user?.email)}
+                      </div>
+                      <span className="text-sm font-medium capitalize text-fg">{getFirstName(fullName, user?.email)}</span>
+                    </Link>
+                  )}
                 </div>
               </header>
 
-              <main className={`flex-1 overflow-auto bg-canvas ${isMobile ? "pb-20" : ""}`}>{children}</main>
+              <main className="flex-1 overflow-auto bg-canvas">{children}</main>
             </div>
           </div>
 
-          {isMobile && (
-            <nav
-              className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-surface px-1 pt-1.5"
-              style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
-            >
-              {tabItems.map((item) => {
-                const active = isActivePath(pathname, item.href);
-                const Icon = item.icon;
-                return (
-                  <Link
-                    key={item.key}
-                    href={item.href}
-                    data-tour={`tab-${item.key}`}
-                    className={`flex flex-col items-center gap-0.5 rounded-lg py-1 text-[11px] font-medium ${active ? "text-primary" : "text-muted"}`}
-                  >
-                    <Icon size={20} />
-                    {item.label}
-                  </Link>
-                );
-              })}
-              <button
-                type="button"
-                data-tour="tab-more"
-                onClick={() => setSidebarOpen(true)}
-                className="flex flex-col items-center gap-0.5 rounded-lg py-1 text-[11px] font-medium text-muted"
-              >
-                <MoreHorizontal size={20} />
-                More
-              </button>
-            </nav>
-          )}
         </div>
         {showTour && pathname === "/dashboard" && user && (
           <GuidedTour userId={user.id} isMobile={isMobile} onDone={() => setShowTour(false)} />

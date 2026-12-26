@@ -314,7 +314,7 @@ export default function ReviewPage() {
                 ? "Questions you get wrong will show up here until you get them right."
                 : "Tap the bookmark icon on any question to save it here."}
           </p>
-          <Link href="/dashboard/study-hub" className={`${primaryButton} mt-5`}>
+          <Link href="/dashboard" className={`${primaryButton} mt-5`}>
             Go to Study Hub
           </Link>
         </div>

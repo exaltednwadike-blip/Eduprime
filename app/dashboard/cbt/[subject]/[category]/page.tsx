@@ -30,6 +30,8 @@ export default function CategoryExamPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [topicChoice, setTopicChoice] = useState<string>(ALL_TOPICS);
+  /** Set when the student came here from a topic page, so "Back" returns there. */
+  const [fromTopic, setFromTopic] = useState<string | null>(null);
   const [count, setCount] = useState<number | "all">(20);
   const [duration, setDuration] = useState(30);
 
@@ -61,6 +63,11 @@ export default function CategoryExamPage() {
       setSubjectName(subjectRes.data.name);
       setCategoryName(categoryRes.data.name);
       setTopics(topicRows);
+      const wanted = new URLSearchParams(window.location.search).get("topic");
+      if (wanted && topicRows.some((t) => t.id === wanted)) {
+        setTopicChoice(wanted);
+        setFromTopic(wanted);
+      }
 
       try {
         const questions = await fetchMcqsForTopics(topicRows.map((t) => t.id));
@@ -123,8 +130,12 @@ export default function CategoryExamPage() {
             </p>
             <h1 className="mt-1 text-xl font-semibold text-fg">{loading ? "Loading..." : categoryName || "Category"}</h1>
           </div>
-          <button type="button" onClick={() => router.push(`/dashboard/cbt/${subjectId}`)} className={`${secondaryButton} self-start`}>
-            <ArrowLeft size={16} /> Back to categories
+          <button
+            type="button"
+            onClick={() => router.push(fromTopic ? `/dashboard/study-hub/${subjectId}/${categoryId}/${fromTopic}` : `/dashboard/cbt/${subjectId}`)}
+            className={`${secondaryButton} self-start`}
+          >
+            <ArrowLeft size={16} /> {fromTopic ? "Back to topic" : "Back to categories"}
           </button>
         </div>
       )}

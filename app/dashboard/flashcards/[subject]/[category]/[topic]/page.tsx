@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, RotateCcw } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { getCurrentUser } from "@/lib/auth";
+import { saveLastStudy } from "@/lib/lastStudy";
 import { recordReview } from "@/lib/srs";
 import { bumpDailyGoal, touchStreak } from "@/lib/progress";
 import FlashcardGrader, { type Grade } from "@/app/dashboard/flashcards/FlashcardGrader";
@@ -68,6 +69,16 @@ export default function FlashcardsTopicPage() {
       setAgainCount(0);
       setRevealed(false);
       setLoadedFor(topicId);
+      if (loaded.length > 0 && topicRes.data) {
+        saveLastStudy({
+          subjectId,
+          categoryId,
+          topicId,
+          subjectName: subjectRes.data?.name ?? "",
+          topicName: topicRes.data.name,
+          mode: "cards",
+        });
+      }
     })();
 
     return () => {
@@ -113,11 +124,11 @@ export default function FlashcardsTopicPage() {
         </div>
         <button
           type="button"
-          onClick={() => router.push(`/dashboard/flashcards/${subjectId}/${categoryId}`)}
+          onClick={() => router.push(`/dashboard/study-hub/${subjectId}/${categoryId}/${topicId}`)}
           className={`${secondaryButton} flex-shrink-0 self-start`}
         >
           <ArrowLeft size={16} />
-          Back to topics
+          Back to topic
         </button>
       </div>
 

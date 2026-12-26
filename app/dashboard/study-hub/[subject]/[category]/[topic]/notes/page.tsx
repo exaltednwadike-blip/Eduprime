@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { ArrowLeft, EyeOff, Target } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { cleanNoteHtml, type StudyNote } from "@/lib/notes";
+import { saveLastStudy } from "@/lib/lastStudy";
 import "@/components/study-note.css";
 
 export default function StudyNotePage() {
@@ -21,20 +22,32 @@ export default function StudyNotePage() {
   useEffect(() => {
     let active = true;
     (async () => {
-      const [noteRes, countRes] = await Promise.all([
+      const [noteRes, countRes, subjectRes, topicRes] = await Promise.all([
         supabase.from("study_notes").select("topic_id, title, course, source, body, published, updated_at").eq("topic_id", topic).maybeSingle(),
         supabase.from("questions").select("id", { count: "exact", head: true }).eq("topic_id", topic),
+        supabase.from("subjects").select("name").eq("id", subject).maybeSingle(),
+        supabase.from("topics").select("name").eq("id", topic).maybeSingle(),
       ]);
       if (!active) return;
       setNote((noteRes.data as StudyNote | null) ?? null);
       setFailed(!!noteRes.error);
       setQuestionCount(countRes.count ?? 0);
       setLoadedFor(topic);
+      if (noteRes.data && topicRes.data) {
+        saveLastStudy({
+          subjectId: subject,
+          categoryId: category,
+          topicId: topic,
+          subjectName: subjectRes.data?.name ?? "",
+          topicName: topicRes.data.name,
+          mode: "note",
+        });
+      }
     })();
     return () => {
       active = false;
     };
-  }, [topic]);
+  }, [subject, category, topic]);
 
   const html = useMemo(() => (note ? cleanNoteHtml(note.body) : ""), [note]);
 
@@ -71,7 +84,7 @@ export default function StudyNotePage() {
           </article>
           {questionCount > 0 && (
             <Link
-              href={topicPath}
+              href={`${topicPath}/practice`}
               className="flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3.5 text-sm font-medium text-on-primary transition hover:bg-primary-hover"
             >
               <Target size={17} /> Practise {questionCount} past question{questionCount === 1 ? "" : "s"} on this topic

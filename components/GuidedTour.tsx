@@ -17,9 +17,9 @@ const intro: Step = {
 const desktopSteps: Step[] = [
   intro,
   {
-    target: "study-hub",
-    title: "Study Hub",
-    text: "Practise past questions topic by topic. Tap an answer to see if you were right, with a full explanation. No timer.",
+    target: "subjects",
+    title: "Your subjects",
+    text: "Tap a subject, then a topic. Each topic has its study note, flashcards, study mode and CBT in one place.",
   },
   {
     target: "cbt",
@@ -61,24 +61,19 @@ const desktopSteps: Step[] = [
 const mobileSteps: Step[] = [
   intro,
   {
-    target: "tab-study-hub",
-    title: "Study",
-    text: "Practise past questions topic by topic. Tap an answer to see if you were right, with a full explanation.",
+    target: "subjects",
+    title: "Your subjects",
+    text: "Tap a subject, then a topic. Each topic has its study note, flashcards, study mode and CBT in one place.",
   },
   {
-    target: "tab-cbt",
-    title: "CBT",
-    text: "Sit a timed exam like the real thing. You get your score and a full review at the end.",
+    target: "search",
+    title: "Search",
+    text: "Know the topic you want? Type its name and go straight to it.",
   },
   {
-    target: "tab-flashcards",
-    title: "Cards",
-    text: "Quick revision cards built from the same questions. Flip one to see the answer.",
-  },
-  {
-    target: "tab-more",
-    title: "More",
-    text: "Review, Study groups, Leaderboard, Progress, Notifications, Settings and your profile are all in here.",
+    target: "menu",
+    title: "Menu",
+    text: "Review, Progress, Leaderboard, Study groups, Settings and your profile are all in here.",
   },
 ];
 

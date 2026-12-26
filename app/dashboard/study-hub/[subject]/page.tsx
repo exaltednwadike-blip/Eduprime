@@ -1,108 +1,72 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
 import { ArrowLeft, ChevronRight } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { fetchCatalog, groupTopics, topicHref, type Catalog } from "@/lib/catalog";
 
-type Subject = { id: string; name: string };
-type Category = { id: string; subject_id: string; name: string };
-
-export default function StudyHubSubjectPage() {
-  const router = useRouter();
-  const params = useParams();
-
-  const subjectId = Array.isArray(params.subject) ? params.subject[0] : params.subject ?? "";
-
-  const [subject, setSubject] = useState<Subject | null>(null);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const panel = "bg-surface border border-line";
-  const heading = "text-fg";
-  const body = "text-muted";
-  const muted = "text-muted";
-  const rowHover = "hover:bg-raised";
-  const divider = "divide-line";
+export default function SubjectPage() {
+  const { subject: subjectId } = useParams<{ subject: string }>();
+  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    if (!subjectId) return;
-
     let active = true;
-
-    const fetchSubjectAndCategories = async () => {
-      setLoading(true);
-      const [subjectRes, categoriesRes] = await Promise.all([
-        supabase.from("subjects").select("id, name").eq("id", subjectId).single(),
-        supabase.from("categories").select("id, subject_id, name").eq("subject_id", subjectId).order("name"),
-      ]);
-
+    fetchCatalog().then((loaded) => {
       if (!active) return;
-
-      setSubject((subjectRes.data as Subject | null) ?? null);
-      setCategories((categoriesRes.data as Category[]) || []);
-      setLoading(false);
-    };
-
-    fetchSubjectAndCategories();
-
+      setCatalog(loaded);
+      setFailed(!loaded);
+    });
     return () => {
       active = false;
     };
-  }, [subjectId]);
+  }, []);
+
+  const subject = catalog?.subjects.find((s) => s.id === subjectId);
+  const groups = useMemo(() => {
+    if (!catalog) return [];
+    const courseIds = new Set(catalog.courses.filter((c) => c.subject_id === subjectId).map((c) => c.id));
+    return groupTopics(catalog.topics.filter((t) => courseIds.has(t.category_id)));
+  }, [catalog, subjectId]);
 
   return (
-    <div className="space-y-4 p-4 sm:p-6">
-      <div className={`rounded-xl ${panel} p-4`}>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className={`text-xs font-semibold uppercase tracking-wide ${muted}`}>Subject</p>
-            <h1 className={`mt-1 text-xl font-bold ${heading}`}>
-              {loading ? "Loading..." : subject?.name || "Subject"}
-            </h1>
-          </div>
+    <div className="mx-auto w-full max-w-3xl space-y-5 p-4 sm:p-6">
+      <div>
+        <Link href="/dashboard" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted transition hover:text-fg">
+          <ArrowLeft size={16} /> All subjects
+        </Link>
+        <h1 className="mt-2 text-2xl font-semibold text-fg">{catalog ? subject?.name ?? "Subject not found" : failed ? "Subject" : "Loading..."}</h1>
+      </div>
 
-          <button
-            type="button"
-            onClick={() => router.push("/dashboard/study-hub")}
-            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary transition hover:bg-primary-hover"
-          >
-            <ArrowLeft size={16} />
-            Back to Subjects
-          </button>
+      {failed ? (
+        <p className="rounded-2xl border border-line bg-surface p-6 text-center text-sm text-muted">
+          Couldn&apos;t load the topics. Check your connection and refresh the page.
+        </p>
+      ) : !catalog ? (
+        <div className="animate-pulse space-y-3">
+          <div className="h-48 rounded-2xl border border-line bg-surface" />
+          <div className="h-48 rounded-2xl border border-line bg-surface" />
         </div>
-      </div>
-
-      <div className={`rounded-xl ${panel} overflow-hidden`}>
-        {loading ? (
-          <div className="flex items-center justify-center p-12">
-            <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-          </div>
-        ) : categories.length === 0 ? (
-          <div className={`p-8 text-center ${body}`}>
-            <p className="text-sm">No categories found for this subject yet.</p>
-          </div>
-        ) : (
-          <div className={`max-h-[70vh] divide-y overflow-y-auto ${divider}`}>
-            {categories.map((category, index) => (
-              <button
-                key={category.id}
-                type="button"
-                onClick={() => router.push(`/dashboard/study-hub/${subjectId}/${category.id}`)}
-                className={`flex w-full items-center justify-between px-5 py-4 text-left transition ${rowHover}`}
-              >
-                <div className="flex items-center gap-4">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-soft text-sm font-bold text-primary">
-                    {index + 1}
-                  </div>
-                  <span className={`text-sm font-medium ${heading}`}>{category.name}</span>
-                </div>
-                <ChevronRight size={18} className={muted} />
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      ) : groups.length === 0 ? (
+        <p className="rounded-2xl border border-line bg-surface p-6 text-center text-sm text-muted">No topics here yet.</p>
+      ) : (
+        groups.map((group) => (
+          <section key={group.title}>
+            <h2 className="mb-2 text-sm font-semibold text-primary">{group.title}</h2>
+            <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
+              {group.topics.map((topic) => (
+                <li key={topic.id}>
+                  <Link href={topicHref(subjectId, topic)} className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-raised">
+                    <span className="min-w-0 flex-1 text-sm font-medium text-fg">{topic.name}</span>
+                    <ChevronRight size={18} className="flex-shrink-0 text-muted" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      )}
     </div>
   );
 }
