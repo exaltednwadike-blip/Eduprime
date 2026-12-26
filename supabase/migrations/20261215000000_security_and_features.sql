@@ -10,8 +10,7 @@
 --   3. Hides profiles.email from other users, and rebuilds the leaderboard views
 --      without email (they were readable without signing in).
 --   4. New tables: question_bookmarks, question_reports, review_items (spaced repetition).
---   5. New column: profiles.notifications_seen_at (unread notification count),
---      topic_completions.percentage.
+--   5. New column: profiles.notifications_seen_at (unread notification count).
 --   6. RPC functions: submit_cbt_exam (server-side scoring), get_daily_challenge,
 --      content_counts, community_stats_today, create/join study groups, admin_analytics.
 
@@ -53,7 +52,6 @@ $$;
 -- ---------------------------------------------------------------------------
 
 alter table public.profiles add column if not exists notifications_seen_at timestamptz;
-alter table public.topic_completions add column if not exists percentage numeric;
 -- Mock exams span several topics, so a result row may have no single topic.
 alter table public.cbt_results alter column topic_id drop not null;
 
@@ -219,8 +217,8 @@ select r.user_id,
        count(*) as tests_taken,
        round(avg(r.percentage), 1) as avg_score
   from public.cbt_results r
-  left join public.profiles p on p.id = r.user_id
-  left join public.subjects s on s.id = r.subject_id
+  join public.profiles p on p.id = r.user_id
+  join public.subjects s on s.id = r.subject_id
  group by r.user_id, p.full_name, r.subject_id, s.name;
 
 create view public.leaderboard_weekly as
@@ -232,9 +230,9 @@ select r.user_id,
        count(*) as tests_taken,
        round(avg(r.percentage), 1) as avg_score
   from public.cbt_results r
-  left join public.profiles p on p.id = r.user_id
-  left join public.subjects s on s.id = r.subject_id
- where r.created_at >= now() - interval '7 days'
+  join public.profiles p on p.id = r.user_id
+  join public.subjects s on s.id = r.subject_id
+ where r.created_at >= date_trunc('week', now())
  group by r.user_id, p.full_name, r.subject_id, s.name;
 
 revoke all on public.leaderboard_alltime, public.leaderboard_weekly from anon;

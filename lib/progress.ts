@@ -133,8 +133,8 @@ export async function checkTopicCompletion(userId: string, topicId: string, topi
   if (done.size < ids.length) return false;
 
   const row = { user_id: userId, topic_id: topicId, completed_at: new Date().toISOString() };
-  const { error } = await supabase.from("topic_completions").insert({ ...row, percentage: 100 });
-  if (error) await supabase.from("topic_completions").insert(row); // percentage column added by migration
+  const { error } = await supabase.from("topic_completions").insert({ ...row, score_percentage: 100 });
+  if (error) return false;
   await logActivity(userId, "completion", `Completed ${topicName ?? "a topic"}`, "Every question answered correctly");
   return true;
 }

@@ -216,7 +216,8 @@ export default function ProfilePage() {
 
       const { error: updateError } = await supabase
         .from("profiles")
-        .upsert({ id: user.id, avatar_url: avatar }, { onConflict: "id" });
+        .update({ avatar_url: avatar })
+        .eq("id", user.id);
       if (updateError) throw updateError;
 
       setAvatarUrl(avatar);

@@ -1,0 +1,68 @@
+-- EduPrime access rules as they were before 26 Dec 2026 (kept for reference/undo).
+create policy "Admins read own row" on public.admins for SELECT to authenticated using ((lower(email) = lower(COALESCE((auth.jwt() ->> 'email'::text), ''::text))));
+create policy "Public read badges" on public.badges for SELECT to public using (true);
+create policy "Admins delete categories" on public.categories for DELETE to authenticated using (is_admin());
+create policy "Admins insert categories" on public.categories for INSERT to authenticated with check (is_admin());
+create policy "Admins update categories" on public.categories for UPDATE to authenticated using (is_admin()) with check (is_admin());
+create policy "Signed in users read categories" on public.categories for SELECT to authenticated using (true);
+create policy "Users can insert own cbt results" on public.cbt_results for INSERT to public with check ((auth.uid() = user_id));
+create policy "Users can read own cbt results" on public.cbt_results for SELECT to public using ((auth.uid() = user_id));
+create policy "Users manage own attempts" on public.daily_challenge_attempts for ALL to public using ((auth.uid() = user_id));
+create policy "Signed in users read daily challenges" on public.daily_challenges for SELECT to authenticated using (true);
+create policy "Users can insert own goals" on public.daily_goals for INSERT to public with check ((auth.uid() = user_id));
+create policy "Users can read own goals" on public.daily_goals for SELECT to public using ((auth.uid() = user_id));
+create policy "Users can update own goals" on public.daily_goals for UPDATE to public using ((auth.uid() = user_id));
+create policy "Users manage own countdowns" on public.exam_countdowns for ALL to public using ((auth.uid() = user_id));
+create policy "Admins delete flashcards" on public.flashcards for DELETE to authenticated using (is_admin());
+create policy "Admins insert flashcards" on public.flashcards for INSERT to authenticated with check (is_admin());
+create policy "Admins update flashcards" on public.flashcards for UPDATE to authenticated using (is_admin()) with check (is_admin());
+create policy "Signed in users read flashcards" on public.flashcards for SELECT to authenticated using (true);
+create policy "Group members read messages" on public.group_messages for SELECT to public using (true);
+create policy "Group members send messages" on public.group_messages for INSERT to public with check ((auth.uid() = user_id));
+create policy "Signed in users read profiles" on public.profiles for SELECT to authenticated using (true);
+create policy "Users can insert own profile" on public.profiles for INSERT to public with check (true);
+create policy "Users can read own profile" on public.profiles for SELECT to public using ((auth.uid() = id));
+create policy "Users can update own profile" on public.profiles for UPDATE to public using ((auth.uid() = id));
+create policy "Users read own profile row" on public.profiles for SELECT to authenticated using ((id = auth.uid()));
+create policy "Users update own profile row" on public.profiles for UPDATE to authenticated using ((id = auth.uid())) with check ((id = auth.uid()));
+create policy "Users can insert own attempts" on public.question_attempts for INSERT to public with check ((auth.uid() = user_id));
+create policy "Users can read own attempts" on public.question_attempts for SELECT to public using ((auth.uid() = user_id));
+create policy "Admins delete questions" on public.questions for DELETE to authenticated using (is_admin());
+create policy "Admins insert questions" on public.questions for INSERT to authenticated with check (is_admin());
+create policy "Admins update questions" on public.questions for UPDATE to authenticated using (is_admin()) with check (is_admin());
+create policy "Signed in users read questions" on public.questions for SELECT to authenticated using (true);
+create policy "Users manage own memberships" on public.study_group_members for ALL to public using ((auth.uid() = user_id));
+create policy "Users read group members" on public.study_group_members for SELECT to public using (true);
+create policy "Signed in users read groups" on public.study_groups for SELECT to authenticated using (true);
+create policy "Users manage own groups" on public.study_groups for ALL to public using ((auth.uid() = created_by));
+create policy "Users manage own streak" on public.study_streaks for ALL to public using ((auth.uid() = user_id));
+create policy "Admins add offerings" on public.subject_offerings for INSERT to authenticated with check ((EXISTS ( SELECT 1
+ FROM admins a
+ WHERE (a.email = (auth.jwt() ->> 'email'::text)))));
+create policy "Admins remove offerings" on public.subject_offerings for DELETE to authenticated using ((EXISTS ( SELECT 1
+ FROM admins a
+ WHERE (a.email = (auth.jwt() ->> 'email'::text)))));
+create policy "Signed in users read offerings" on public.subject_offerings for SELECT to authenticated using (true);
+create policy "Admins delete subjects" on public.subjects for DELETE to authenticated using (is_admin());
+create policy "Admins insert subjects" on public.subjects for INSERT to authenticated with check (is_admin());
+create policy "Admins update subjects" on public.subjects for UPDATE to authenticated using (is_admin()) with check (is_admin());
+create policy "Signed in users read subjects" on public.subjects for SELECT to authenticated using (true);
+create policy "Users manage own completions" on public.topic_completions for ALL to public using ((auth.uid() = user_id));
+create policy "Admins delete topics" on public.topics for DELETE to authenticated using (is_admin());
+create policy "Admins insert topics" on public.topics for INSERT to authenticated with check (is_admin());
+create policy "Admins update topics" on public.topics for UPDATE to authenticated using (is_admin()) with check (is_admin());
+create policy "Signed in users read topics" on public.topics for SELECT to authenticated using (true);
+create policy "Users can insert own activity" on public.user_activity for INSERT to public with check ((auth.uid() = user_id));
+create policy "Users can read own activity" on public.user_activity for SELECT to public using ((auth.uid() = user_id));
+create policy "Users insert own badges" on public.user_badges for INSERT to public with check ((auth.uid() = user_id));
+create policy "Users read own badges" on public.user_badges for SELECT to public using ((auth.uid() = user_id));
+create policy "Signed in users read follows" on public.user_follows for SELECT to authenticated using (true);
+create policy "Users delete own follows" on public.user_follows for DELETE to public using ((auth.uid() = follower_id));
+create policy "Users manage own follows" on public.user_follows for INSERT to public with check ((auth.uid() = follower_id));
+create policy "Signed in users read presence" on public.user_presence for SELECT to authenticated using (true);
+create policy "Users update own presence" on public.user_presence for ALL to public using ((auth.uid() = user_id));
+create policy "Users add own subjects" on public.user_subjects for INSERT to authenticated with check ((user_id = auth.uid()));
+create policy "Users read own subjects" on public.user_subjects for SELECT to authenticated using ((user_id = auth.uid()));
+create policy "Users remove own subjects" on public.user_subjects for DELETE to authenticated using ((user_id = auth.uid()));
+create policy "Signed in users read waves" on public.user_waves for SELECT to authenticated using (true);
+create policy "Users send waves" on public.user_waves for INSERT to public with check ((auth.uid() = sender_id));
