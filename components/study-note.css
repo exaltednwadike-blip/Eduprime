@@ -1,7 +1,11 @@
 /* Styles for study note HTML (see study-notes/). Mirrors study-notes/template/note.css, using the app's theme. */
 .study-note { font-size: 15px; line-height: 1.6; color: var(--fg); overflow-wrap: anywhere; }
 .study-note h2 { font-size: 18px; font-weight: 600; color: var(--primary); margin: 26px 0 8px; }
-.study-note p { margin: 8px 0; }
+.study-note h3 { font-size: 16px; font-weight: 600; margin: 18px 0 6px; }
+.study-note p { margin: 10px 0; }
+.study-note ol { list-style: decimal; padding-left: 22px; margin: 6px 0; }
+.study-note a.more { display: block; margin: 12px 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); color: var(--primary); font-size: 14px; font-weight: 600; }
+.study-note a.more:hover { border-color: var(--primary); }
 .study-note ul { list-style: disc; padding-left: 20px; margin: 6px 0; }
 .study-note li { margin: 4px 0; }
 .study-note b { font-weight: 600; }
@@ -20,6 +24,13 @@
 /* Diagrams are drawn for white paper, so keep them on white in dark mode too. */
 .study-note figure { margin: 0 auto; width: 100%; max-width: 280px; background: #fff; color: #0f1a14; border: 1px solid var(--line); border-radius: 12px; padding: 12px; text-align: center; }
 .study-note figure svg { display: block; width: 100%; height: auto; }
+/* Photos and plates from online, with a credit line. */
+.study-note figure.photo { max-width: 520px; margin: 16px auto; }
+.study-note figure.photo.small { max-width: 340px; }
+.study-note figure.photo img { display: block; width: 100%; height: auto; max-height: 460px; object-fit: contain; }
+.study-note figure.photo figcaption { font-size: 13px; line-height: 1.5; color: #0f1a14; text-align: left; }
+.study-note .credit { display: block; font-size: 11px; color: #5b6b62; margin-top: 4px; }
+.study-note .credit a { color: inherit; text-decoration: underline; }
 .study-note figcaption { font-size: 12px; color: #5b6b62; margin-top: 6px; }
 .study-note .flow { display: flex; flex-direction: column; gap: 4px; font-size: 14px; margin: 10px 0; }
 .study-note .flow div { flex: 1; display: flex; flex-direction: column; justify-content: center; background: var(--raised); border: 1px solid var(--line); border-radius: 10px; padding: 8px; text-align: center; }

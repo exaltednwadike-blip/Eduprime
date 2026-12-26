@@ -21,6 +21,8 @@ export function cleanNoteHtml(html: string): string {
       if (name.startsWith("on") || (isUrl && !/^(https?:\/\/|\/|#)/i.test(attr.value.trim()))) el.removeAttribute(attr.name);
     });
   });
+  // Load pictures only as the reader reaches them, to save mobile data.
+  doc.body.querySelectorAll("img").forEach((img) => img.setAttribute("loading", "lazy"));
   return doc.body.innerHTML;
 }
 
