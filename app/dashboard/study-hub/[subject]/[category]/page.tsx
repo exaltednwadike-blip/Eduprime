@@ -19,6 +19,7 @@ export default function StudyHubCategoryPage() {
   const [subject, setSubject] = useState<Subject | null>(null);
   const [category, setCategory] = useState<Category | null>(null);
   const [topics, setTopics] = useState<Topic[]>([]);
+  const [noteTopics, setNoteTopics] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
 
   const panel = "bg-surface border border-line";
@@ -35,10 +36,11 @@ export default function StudyHubCategoryPage() {
 
     const fetchCategoryData = async () => {
       setLoading(true);
-      const [subjectRes, categoryRes, topicsRes] = await Promise.all([
+      const [subjectRes, categoryRes, topicsRes, notesRes] = await Promise.all([
         supabase.from("subjects").select("id, name").eq("id", subjectId).single(),
         supabase.from("categories").select("id, subject_id, name").eq("id", categoryId).single(),
         supabase.from("topics").select("id, category_id, name").eq("category_id", categoryId).order("name"),
+        supabase.from("study_notes").select("topic_id"),
       ]);
 
       if (!active) return;
@@ -46,6 +48,7 @@ export default function StudyHubCategoryPage() {
       setSubject((subjectRes.data as Subject | null) ?? null);
       setCategory((categoryRes.data as Category | null) ?? null);
       setTopics((topicsRes.data as Topic[]) || []);
+      setNoteTopics(new Set(((notesRes.data ?? []) as { topic_id: string }[]).map((n) => n.topic_id)));
       setLoading(false);
     };
 
@@ -103,6 +106,9 @@ export default function StudyHubCategoryPage() {
                     {index + 1}
                   </div>
                   <span className={`text-sm font-medium ${heading}`}>{topic.name}</span>
+                  {noteTopics.has(topic.id) && (
+                    <span className="rounded-full bg-primary-soft px-2 py-0.5 text-xs font-medium text-primary">Notes</span>
+                  )}
                 </div>
                 <ChevronRight size={18} className={muted} />
               </button>

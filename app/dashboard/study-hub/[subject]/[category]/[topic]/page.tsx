@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Check, PartyPopper, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, NotebookText, PartyPopper, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { getCurrentUser } from "@/lib/auth";
 import { QUESTION_FIELDS, correctIndex, isMcq, optionsOf, type Question } from "@/lib/questions";
@@ -52,6 +53,7 @@ export default function StudyHubTopicPage() {
   const [category, setCategory] = useState<Category | null>(null);
   const [topic, setTopic] = useState<Topic | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
+  const [hasNote, setHasNote] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [responses, setResponses] = useState<Record<string, Response>>({});
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
@@ -69,11 +71,12 @@ export default function StudyHubTopicPage() {
     let active = true;
 
     (async () => {
-      const [subjectRes, categoryRes, topicRes, questionsRes] = await Promise.all([
+      const [subjectRes, categoryRes, topicRes, questionsRes, noteRes] = await Promise.all([
         supabase.from("subjects").select("id, name").eq("id", subjectId).single(),
         supabase.from("categories").select("id, subject_id, name").eq("id", categoryId).single(),
         supabase.from("topics").select("id, category_id, name").eq("id", topicId).single(),
         supabase.from("questions").select(QUESTION_FIELDS).eq("topic_id", topicId).order("created_at"),
+        supabase.from("study_notes").select("topic_id").eq("topic_id", topicId).maybeSingle(),
       ]);
       if (!active) return;
 
@@ -83,6 +86,7 @@ export default function StudyHubTopicPage() {
       setCategory((categoryRes.data as Category | null) ?? null);
       setTopic((topicRes.data as Topic | null) ?? null);
       setQuestions(loadedQuestions);
+      setHasNote(!!noteRes.data);
       setResponses({});
       setFinished(false);
       setCurrentIndex(Number.isInteger(startAt) && startAt > 0 && startAt < loadedQuestions.length ? startAt : 0);
@@ -190,6 +194,22 @@ export default function StudyHubTopicPage() {
           Back to topics
         </button>
       </div>
+
+      {!loading && hasNote && (
+        <Link
+          href={`/dashboard/study-hub/${subjectId}/${categoryId}/${topicId}/notes`}
+          className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4 transition hover:border-primary"
+        >
+          <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+            <NotebookText size={18} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-fg">Read the study note</span>
+            <span className="block text-xs text-muted">A short, clear summary of this topic</span>
+          </span>
+          <ChevronRight size={18} className="flex-shrink-0 text-muted" />
+        </Link>
+      )}
 
       {loading ? (
         <div className="animate-pulse space-y-4">

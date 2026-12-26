@@ -42,3 +42,7 @@ next-env.d.ts
 
 .vercel
 .env*
+
+# study note content stays off the public repo
+/study-notes/notes/
+/study-notes/pdf/

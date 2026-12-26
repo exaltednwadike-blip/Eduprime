@@ -9,6 +9,7 @@ import {
   Layers,
   Tag,
   List,
+  NotebookText,
   UploadCloud,
   ArrowLeft,
   BookMarked,
@@ -31,6 +32,7 @@ const navItems = [
   { href: "/admin/topics", label: "Topics", icon: Tag },
   { href: "/admin/questions", label: "Questions", icon: List },
   { href: "/admin/flashcards", label: "Flashcards", icon: BookMarked },
+  { href: "/admin/notes", label: "Study notes", icon: NotebookText },
   { href: "/admin/bulk-upload", label: "Bulk Upload", icon: UploadCloud },
   { href: "/admin/subject-tagging", label: "Subject tagging", icon: ListChecks },
 ];

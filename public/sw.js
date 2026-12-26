@@ -1,14 +1,14 @@
 // EduPrime service worker: offline support.
 // - App pages: network first, fall back to the cached copy, then /offline.
 // - Next.js static assets and images: cache first.
-// - Study content from Supabase (subjects, categories, topics, questions, flashcards):
+// - Study content from Supabase (subjects, categories, topics, questions, flashcards, study notes):
 //   network first, fall back to the last copy, so topics you've opened work offline.
-const VERSION = "eduprime-v3";
+const VERSION = "eduprime-v4";
 const PAGES = `${VERSION}-pages`;
 const ASSETS = `${VERSION}-assets`;
 const CONTENT = `${VERSION}-content`;
 const PRECACHE = ["/offline", "/logo.png", "/logo-512.png", "/manifest.json"];
-const CONTENT_TABLES = /\/rest\/v1\/(subjects|categories|topics|questions|flashcards)(\?|$)/;
+const CONTENT_TABLES = /\/rest\/v1\/(subjects|categories|topics|questions|flashcards|study_notes)(\?|$)/;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(PAGES).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting()));
