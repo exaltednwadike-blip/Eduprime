@@ -21,6 +21,7 @@ type Question = {
   option_b: string | null;
   option_c: string | null;
   option_d: string | null;
+  option_e: string | null;
   correct_option: number | string | null;
   year: number | string | null;
 };
@@ -28,13 +29,13 @@ type Question = {
 const isMcqType = (value?: string | null) => (value ?? "").trim().toLowerCase() === "mcq";
 
 const toOptionIndex = (value?: number | string | null): number => {
-  if (typeof value === "number") return value >= 0 && value <= 3 ? value : 0;
+  if (typeof value === "number") return value >= 0 && value <= 4 ? value : 0;
   if (typeof value === "string") {
     const v = value.trim().toUpperCase();
-    const letter = ["A", "B", "C", "D"].indexOf(v);
+    const letter = ["A", "B", "C", "D", "E"].indexOf(v);
     if (letter >= 0) return letter;
     const n = Number(v);
-    if (Number.isInteger(n) && n >= 0 && n <= 3) return n;
+    if (Number.isInteger(n) && n >= 0 && n <= 4) return n;
   }
   return 0;
 };
@@ -72,6 +73,7 @@ export default function AdminQuestionsPage() {
   const [optionB, setOptionB] = useState("");
   const [optionC, setOptionC] = useState("");
   const [optionD, setOptionD] = useState("");
+  const [optionE, setOptionE] = useState("");
   const [correctOption, setCorrectOption] = useState("0");
   const [year, setYear] = useState("");
   const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
@@ -92,6 +94,7 @@ export default function AdminQuestionsPage() {
     setOptionB("");
     setOptionC("");
     setOptionD("");
+    setOptionE("");
     setCorrectOption("0");
     setYear("");
   };
@@ -104,7 +107,7 @@ export default function AdminQuestionsPage() {
 
     const { data, error: queryError } = await supabase
       .from("questions")
-      .select("id, topic_id, question, type, answer, explanation, option_a, option_b, option_c, option_d, correct_option, year")
+      .select("id, topic_id, question, type, answer, explanation, option_a, option_b, option_c, option_d, option_e, correct_option, year")
       .eq("topic_id", topicId)
       .order("created_at", { ascending: false });
 
@@ -158,6 +161,7 @@ export default function AdminQuestionsPage() {
       option_b: questionType === "MCQ" ? optionB.trim() || null : null,
       option_c: questionType === "MCQ" ? optionC.trim() || null : null,
       option_d: questionType === "MCQ" ? optionD.trim() || null : null,
+      option_e: questionType === "MCQ" ? optionE.trim() || null : null,
       correct_option: questionType === "MCQ" ? Number(correctOption) : null,
       year: year ? Number(year) : null,
     };
@@ -214,6 +218,7 @@ export default function AdminQuestionsPage() {
     setOptionB(question.option_b ?? "");
     setOptionC(question.option_c ?? "");
     setOptionD(question.option_d ?? "");
+    setOptionE(question.option_e ?? "");
     setCorrectOption(String(toOptionIndex(question.correct_option)));
     setYear(question.year != null ? String(question.year) : "");
 
@@ -246,7 +251,7 @@ export default function AdminQuestionsPage() {
       if (editId) {
         const { data: target } = await supabase
           .from("questions")
-          .select("id, topic_id, question, type, answer, explanation, option_a, option_b, option_c, option_d, correct_option, year")
+          .select("id, topic_id, question, type, answer, explanation, option_a, option_b, option_c, option_d, option_e, correct_option, year")
           .eq("id", editId)
           .maybeSingle();
         if (target) {
@@ -455,6 +460,10 @@ export default function AdminQuestionsPage() {
                   Option D
                   <input value={optionD} onChange={(event) => setOptionD(event.target.value)} className={`mt-1.5 ${field}`} />
                 </label>
+                <label className={labelClass}>
+                  Option E (optional)
+                  <input value={optionE} onChange={(event) => setOptionE(event.target.value)} className={`mt-1.5 ${field}`} />
+                </label>
               </div>
 
               <label className={labelClass}>
@@ -468,6 +477,7 @@ export default function AdminQuestionsPage() {
                   <option value="1">B</option>
                   <option value="2">C</option>
                   <option value="3">D</option>
+                  <option value="4">E</option>
                 </select>
               </label>
             </>

@@ -49,7 +49,7 @@ export default function PracticeQuestion({
   return (
     <div className="rounded-2xl border border-line bg-surface p-4 sm:p-6">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[17px] font-medium leading-relaxed text-fg">{question.question}</p>
+        <p className="whitespace-pre-line text-[17px] font-medium leading-relaxed text-fg">{question.question}</p>
         <QuestionActions questionId={question.id} userId={userId} />
       </div>
 
@@ -87,7 +87,7 @@ export default function PracticeQuestion({
         <div className="mt-5 space-y-3">
           <div className="rounded-xl border border-primary/30 bg-primary-soft p-3 sm:p-4">
             <p className="text-xs font-medium text-primary">Answer</p>
-            <p className="mt-1.5 text-[15px] leading-relaxed text-fg">{question.answer}</p>
+            <p className="whitespace-pre-line mt-1.5 text-[15px] leading-relaxed text-fg">{question.answer}</p>
           </div>
           {selfMark === null ? (
             <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
@@ -115,7 +115,7 @@ export default function PracticeQuestion({
       {showExplanation && question.explanation && (
         <div className="mt-3 rounded-xl bg-raised p-3 sm:p-4">
           <p className="text-xs font-medium text-muted">Explanation</p>
-          <p className="mt-1.5 text-sm leading-relaxed text-fg">{question.explanation}</p>
+          <p className="whitespace-pre-line mt-1.5 text-sm leading-relaxed text-fg">{question.explanation}</p>
         </div>
       )}
     </div>

@@ -46,3 +46,6 @@ next-env.d.ts
 # study note content stays off the public repo
 /study-notes/notes/
 /study-notes/pdf/
+
+# past-question source work, kept off the public repo
+/past-questions/

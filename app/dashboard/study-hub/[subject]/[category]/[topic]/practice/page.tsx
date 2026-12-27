@@ -6,7 +6,7 @@ import { ArrowLeft, Check, PartyPopper, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { getCurrentUser } from "@/lib/auth";
 import { saveLastStudy } from "@/lib/lastStudy";
-import { QUESTION_FIELDS, correctIndex, isMcq, optionsOf, type Question } from "@/lib/questions";
+import { OPTION_LABELS, QUESTION_FIELDS, correctIndex, isMcq, optionsOf, type Question } from "@/lib/questions";
 import { awardBadges, checkTopicCompletion, recordPracticeAttempt } from "@/lib/progress";
 import QuestionActions from "@/components/QuestionActions";
 import { useToast } from "@/components/ToastContext";
@@ -237,7 +237,7 @@ export default function PracticePage() {
           {currentQuestion && (
             <div className="rounded-2xl border border-line bg-surface p-4 sm:p-6">
               <div className="flex items-start justify-between gap-3">
-                <p className="text-[17px] font-medium leading-relaxed text-fg sm:text-lg">{currentQuestion.question}</p>
+                <p className="whitespace-pre-line text-[17px] font-medium leading-relaxed text-fg sm:text-lg">{currentQuestion.question}</p>
                 <QuestionActions questionId={currentQuestion.id} userId={userId} />
               </div>
 
@@ -275,13 +275,13 @@ export default function PracticePage() {
                     <div className="space-y-3">
                       <div className="rounded-xl border border-primary/30 bg-primary-soft p-3 sm:p-4">
                         <p className="text-xs font-medium text-primary">Answer</p>
-                        <p className="mt-1.5 text-[15px] leading-relaxed text-fg">{currentQuestion.answer}</p>
+                        <p className="whitespace-pre-line mt-1.5 text-[15px] leading-relaxed text-fg">{currentQuestion.answer}</p>
                       </div>
 
                       {currentQuestion.explanation && (
                         <div className="rounded-xl bg-raised p-3 sm:p-4">
                           <p className="text-xs font-medium text-muted">Explanation</p>
-                          <p className="mt-1.5 text-sm leading-relaxed text-fg">{currentQuestion.explanation}</p>
+                          <p className="whitespace-pre-line mt-1.5 text-sm leading-relaxed text-fg">{currentQuestion.explanation}</p>
                         </div>
                       )}
 
@@ -314,13 +314,13 @@ export default function PracticePage() {
                   <p className={`text-sm font-medium ${response.correct ? "text-primary" : "text-danger"}`}>
                     {response.correct
                       ? "Correct"
-                      : `Incorrect. The correct answer is ${rightIndex !== null ? ["A", "B", "C", "D"][rightIndex] : "not set"}.`}
+                      : `Incorrect. The correct answer is ${rightIndex !== null ? OPTION_LABELS[rightIndex] : "not set"}.`}
                   </p>
 
                   {currentQuestion.explanation && (
                     <div className="rounded-xl bg-raised p-3 sm:p-4">
                       <p className="text-xs font-medium text-muted">Explanation</p>
-                      <p className="mt-1.5 text-sm leading-relaxed text-fg">{currentQuestion.explanation}</p>
+                      <p className="whitespace-pre-line mt-1.5 text-sm leading-relaxed text-fg">{currentQuestion.explanation}</p>
                     </div>
                   )}
                 </div>

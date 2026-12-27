@@ -149,8 +149,8 @@ export default function ExamRunner(props: Props) {
     const target = e.target as HTMLElement | null;
     if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
     const key = e.key.toUpperCase();
-    const letter = ["A", "B", "C", "D"].indexOf(key);
-    const digit = ["1", "2", "3", "4"].indexOf(key);
+    const letter = ["A", "B", "C", "D", "E"].indexOf(key);
+    const digit = ["1", "2", "3", "4", "5"].indexOf(key);
     const pick = letter >= 0 ? letter : digit;
     if (pick >= 0 && question && optionsOf(question).some((o) => o.index === pick)) choose(pick);
     else if (e.key === "ArrowRight") goTo(current + 1);
@@ -290,7 +290,7 @@ export default function ExamRunner(props: Props) {
                     </div>
                     <QuestionActions questionId={q.id} userId={userId} />
                   </div>
-                  <p className="mt-2 text-[15px] font-medium leading-relaxed text-fg">{q.question}</p>
+                  <p className="whitespace-pre-line mt-2 text-[15px] font-medium leading-relaxed text-fg">{q.question}</p>
                   <div className="mt-3 space-y-2">
                     {optionsOf(q).map((o) => {
                       const isCorrect = o.index === right;
@@ -318,7 +318,7 @@ export default function ExamRunner(props: Props) {
                   {q.explanation && (
                     <div className="mt-3 rounded-xl bg-raised p-3">
                       <p className="text-xs font-medium text-muted">Explanation</p>
-                      <p className="mt-1 text-sm leading-relaxed text-fg">{q.explanation}</p>
+                      <p className="whitespace-pre-line mt-1 text-sm leading-relaxed text-fg">{q.explanation}</p>
                     </div>
                   )}
                 </div>
@@ -377,7 +377,7 @@ export default function ExamRunner(props: Props) {
                 </button>
               </div>
 
-              <p className="mt-3 text-[17px] font-medium leading-relaxed text-fg sm:text-lg">{question.question}</p>
+              <p className="whitespace-pre-line mt-3 text-[17px] font-medium leading-relaxed text-fg sm:text-lg">{question.question}</p>
 
               <div className="mt-5 space-y-2.5">
                 {optionsOf(question).map((o) => {
@@ -405,7 +405,7 @@ export default function ExamRunner(props: Props) {
                   );
                 })}
               </div>
-              <p className="mt-4 hidden text-xs text-muted sm:block">Tip: press A–D to answer, ← → to move, F to flag.</p>
+              <p className="mt-4 hidden text-xs text-muted sm:block">Tip: press A–E to answer, ← → to move, F to flag.</p>
             </div>
           )}
 

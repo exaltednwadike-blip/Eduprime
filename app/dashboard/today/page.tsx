@@ -113,6 +113,7 @@ type Challenge = {
   option_b: string | null;
   option_c: string | null;
   option_d: string | null;
+  option_e?: string | null;
   correct_option: number | null;
   explanation: string | null;
   challenge_date: string;
@@ -623,9 +624,9 @@ export default function TodayPage() {
                   </span>
                   <p className="text-sm font-semibold text-fg">Daily challenge</p>
                 </div>
-                <p className="mt-3 text-sm font-medium text-fg">{challenge.question}</p>
+                <p className="whitespace-pre-line mt-3 text-sm font-medium text-fg">{challenge.question}</p>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  {[challenge.option_a, challenge.option_b, challenge.option_c, challenge.option_d].map((option, index) => {
+                  {[challenge.option_a, challenge.option_b, challenge.option_c, challenge.option_d, challenge.option_e].map((option, index) => {
                     if (!option) return null;
                     return (
                       <button

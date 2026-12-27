@@ -19,13 +19,14 @@ type ParsedRecord = {
   option_b: string | null;
   option_c: string | null;
   option_d: string | null;
+  option_e: string | null;
   correct_option: string | number | null;
   year: number | null;
 };
 
 const TEMPLATE_HEADERS = [
   "question", "type", "answer", "explanation",
-  "option_a", "option_b", "option_c", "option_d",
+  "option_a", "option_b", "option_c", "option_d", "option_e",
   "correct_option", "year",
 ];
 
@@ -55,7 +56,9 @@ const parseCsv = (text: string) => {
 
   const [headerRow, ...dataRows] = rows;
   const headers = headerRow.split(",").map((v) => v.trim());
-  if (headers.join(",") !== TEMPLATE_HEADERS.join(",")) {
+  // Files made before option_e was added are still accepted.
+  const withoutE = TEMPLATE_HEADERS.filter((h) => h !== "option_e");
+  if (![TEMPLATE_HEADERS, withoutE].some((allowed) => headers.join(",") === allowed.join(","))) {
     throw new Error(`CSV header row must match exactly: ${TEMPLATE_HEADERS.join(",")}`);
   }
 
@@ -73,6 +76,7 @@ const parseCsv = (text: string) => {
       option_b: record.option_b ?? null,
       option_c: record.option_c ?? null,
       option_d: record.option_d ?? null,
+      option_e: record.option_e ?? null,
       correct_option: record.correct_option ?? null,
       year: record.year ?? null,
     };
@@ -93,13 +97,14 @@ const parsePayload = (records: Array<Record<string, string | null>>, topicId: st
       });
       const rawCorrect = record.correct_option?.trim();
       if (!rawCorrect) throw new Error(`Row ${index + 2}: correct_option is required for MCQ.`);
-      if (/^[A-D]$/i.test(rawCorrect)) {
-        normalizedCorrect = ["A", "B", "C", "D"].indexOf(rawCorrect.toUpperCase());
-      } else if (/^[0-3]$/.test(rawCorrect)) {
+      if (/^[A-E]$/i.test(rawCorrect)) {
+        normalizedCorrect = ["A", "B", "C", "D", "E"].indexOf(rawCorrect.toUpperCase());
+      } else if (/^[0-4]$/.test(rawCorrect)) {
         normalizedCorrect = Number(rawCorrect);
       } else {
-        throw new Error(`Row ${index + 2}: correct_option must be A/B/C/D or 0/1/2/3.`);
+        throw new Error(`Row ${index + 2}: correct_option must be A/B/C/D/E or 0/1/2/3/4.`);
       }
+      if (normalizedCorrect === 4 && !record.option_e?.trim()) throw new Error(`Row ${index + 2}: option_e is empty but marked correct.`);
     }
 
     return {
@@ -112,6 +117,7 @@ const parsePayload = (records: Array<Record<string, string | null>>, topicId: st
       option_b: record.option_b || null,
       option_c: record.option_c || null,
       option_d: record.option_d || null,
+      option_e: record.option_e || null,
       correct_option: normalizedCorrect,
       year: record.year ? Number(record.year) : null,
     };
@@ -252,7 +258,7 @@ export default function AdminBulkUploadPage() {
   };
 
   const handleDownloadTemplate = () => {
-    const template = [TEMPLATE_HEADERS.join(","), "What is 2+2?,MCQ,4,Understanding the basics,2,3,4,5,A,2025"].join("\n");
+    const template = [TEMPLATE_HEADERS.join(","), "What is 2+2?,MCQ,4,Understanding the basics,2,3,4,5,,C,2025"].join("\n");
     const blob = new Blob([template], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -340,7 +346,7 @@ export default function AdminBulkUploadPage() {
               ))}
             </div>
             <p className="mt-3 text-xs text-muted">
-              correct_option: A/B/C/D or 0/1/2/3. type: MCQ or Theory. Put quotes around any cell that contains a comma.
+              correct_option: A/B/C/D/E or 0/1/2/3/4. option_e may be left empty. type: MCQ or Theory. Put quotes around any cell that contains a comma.
             </p>
           </div>
 
@@ -349,7 +355,7 @@ export default function AdminBulkUploadPage() {
               <Download size={14} /> Download template
             </button>
             <button
-              onClick={() => setCsvText(TEMPLATE_HEADERS.join(",") + "\nWhat is 2+2?,MCQ,4,Understanding the basics,2,3,4,5,A,2025")}
+              onClick={() => setCsvText(TEMPLATE_HEADERS.join(",") + "\nWhat is 2+2?,MCQ,4,Understanding the basics,2,3,4,5,,C,2025")}
               className={secondaryButton}
             >
               Fill example
