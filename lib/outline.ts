@@ -11,6 +11,7 @@ export const OUTLINE: OutlineGroup[] = [
       "72e78cb2-a0ec-4ee5-b448-531bb8e0d245", // Anatomical positions, terms and movement
       "4f969825-c170-46e1-8928-81559959c614", // Classification of bones
       "8ad6df8c-c2dd-4a8f-860b-0fd208652e10", // Classification of joints
+      "20262d51-48ec-5b28-a16b-629010562c2c", // Muscles, fascia and skin: overview
     ],
   },
   {
@@ -44,21 +45,126 @@ export const OUTLINE: OutlineGroup[] = [
       "0c1d9c44-e901-410a-9867-45dcad601b93", // Trachea
       "c627e7e0-1783-45d6-9dec-ae15a59c9854", // Oesophagus
       "4736516e-18f2-4c1b-b6d7-f1f98c15bbc4", // Thoracic Duct/Azygous Vein/Hemi-Azygous Vein
+      "f80fe437-c007-52ea-8dbc-c230ce8b9871", // Diaphragm
     ],
   },
   {
     title: "Abdomen",
     topicIds: [
+      "89b7a1a8-639f-5a86-b64f-5e38d4695bec", // Anterior abdominal wall
+      "bac6970e-6c0d-5be3-9975-ddb27f8449fa", // Peritoneum and peritoneal cavity
+      "75d87065-7914-504d-a1d1-42607bf7f415", // Stomach
+      "e3995ee6-6576-5ff7-895e-8be8272f2a42", // Duodenum, pancreas and spleen
+      "1938d52e-6b48-5d84-9491-c5901329ca95", // Liver and biliary tree
       "d1db3896-0efb-4d2b-b4d1-2295570ab06b", // Anatomy of the Inguinal Canal and Hernias
       "3939ec42-37b0-4909-863d-e7fbad050e9c", // Ileum, Jejenum, Colon, Appendix
       "2f6fb25a-0f32-425c-9676-ad65902cf065", // Kidneys/Suprarenal Gland
       "54fa7fa5-32c9-41c9-840f-e58f4e714a34", // Kidneys and suprarenal gland
+      "8effaaf3-e614-5945-93d9-e099d1262b29", // Posterior abdominal wall and lumbar plexus
+      "0ec48893-eabd-5475-ac87-5c218cbad2de", // Abdominal vessels and portal system
+    ],
+  },
+  {
+    title: "Pelvis and perineum",
+    topicIds: [
+      "76920218-0f8f-5e06-9eac-33498b277d71", // Bony pelvis and pelvic floor
+      "9612e623-f14e-57e4-a65e-7f49cdeeffcd", // Ureter, urinary bladder and urethra
+      "2adb6851-ea52-589a-b441-602bca16c2bc", // Rectum and anal canal
+      "470a1548-61d9-50b5-91b6-968fb62b417f", // Male reproductive organs
+      "2b833bf4-2201-5e2f-8b92-9a61c7e0acab", // Female reproductive organs
+      "51e74a36-6371-5c82-9dd6-57933aef07bf", // Perineum and ischiorectal fossa
+      "2fff3ff6-5f68-5eab-9eb5-bdb8d9185176", // Pelvic vessels and nerves
+    ],
+  },
+  {
+    title: "Lower limb",
+    topicIds: [
+      "5dd7da6e-19ee-5629-961b-9020079b7989", // Bones of the lower limb
+      "b21822ac-c336-57a0-9062-cea796a65bf9", // Gluteal region
+      "fbff6570-f7da-5447-a026-d4476c8a335e", // Front and medial side of the thigh
+      "53ecd3e4-56a7-57b6-ae85-bc004c067525", // Femoral triangle and adductor canal
+      "028593c6-908e-52c9-973f-dc699409666d", // Back of the thigh and popliteal fossa
+      "df596b94-888f-5b42-a82f-49ee5c635993", // Leg and ankle region
+      "9e2750b0-2057-5275-846a-bdf8db15ef35", // Foot and its arches
+      "daa55464-c117-5ed8-be7d-0dad10df0b0e", // Hip joint
+      "c51bb01c-a35c-5061-9b63-992f1ac67fd9", // Knee, ankle and foot joints
+      "37751b29-c57a-5c03-99cd-089e783b0515", // Nerves of the lower limb
+      "2f503723-1505-5b25-b71d-f45753c0ffb7", // Vessels and lymphatics of the lower limb
     ],
   },
   {
     title: "Head and neck",
     topicIds: [
       "1395873f-e08b-4bd4-932c-a523f4746b77", // Trigeminal Nerve
+      "001b715e-897c-538a-9444-58f4b8ed416f", // Skull and cranial fossae
+      "bfbf9f5f-298f-55a7-bcb3-92ba6f204540", // Scalp and face
+      "cfd60f55-7bac-566a-95ec-bcaeea856831", // Parotid region and facial nerve
+      "4f31e06d-af76-54a5-babf-8711ad45b551", // Temporal and infratemporal fossae and the jaw joint
+      "de01f7fd-f050-5ccf-bdbf-a81d4273b9b6", // Orbit and eye
+      "7a5f614b-1b19-5619-a368-b5a99eb4a29e", // Ear
+      "2eb75adb-219e-5a48-b2b5-11f4c1f6ad68", // Nose and paranasal sinuses
+      "257fb77f-02fb-5ddc-949b-4cbc99214ad5", // Mouth, tongue, palate and salivary glands
+      "cb83f111-e704-569b-bc7f-159c75e0c7c5", // Pharynx and tonsils
+      "b7b18aac-bbdd-5b0f-9a7b-e5556cb3ce5a", // Larynx
+      "82af8aaf-177f-52f4-9993-de8f9f5e0cbe", // Triangles, muscles and fascia of the neck
+      "98c4f24a-0669-571f-9088-ca895d8daa33", // Root of the neck and cervical plexus
+      "57d06052-9964-556c-8203-6bc2cac6fc6c", // Vessels and lymphatics of the head and neck
+      "5e1ca48c-545a-5b14-80f9-8cf3bbe25e48", // Thyroid and parathyroid glands
+      "4a613d0a-0c7b-53f1-b67c-bcafbee0ec64", // Cranial nerves
+      "abcfc7d0-2dbf-5899-abec-4a40a8c736df", // Vertebral column and back
+    ],
+  },
+  {
+    title: "Neuroanatomy",
+    topicIds: [
+      "1181befe-f56b-578f-9e2d-8e553bfc3961", // Spinal cord
+      "9b6834af-38fc-57b2-b8d1-217c03142dfc", // Brainstem
+      "cac173f8-5223-51d4-9d38-cd5cadcde6fa", // Cerebellum
+      "972436f2-b9f7-571a-a684-14b8bad5995b", // Thalamus and hypothalamus
+      "a02c25cb-cdc9-5072-a0f6-0550fe0d9cdf", // Cerebral hemispheres
+      "cd5d1e60-0d35-5334-b6ed-a2149d1455d2", // Basal ganglia and limbic system
+      "80ac7a35-9f15-5fd1-a7f9-5c767b0241d5", // Ascending and descending tracts
+      "9dc01345-9ba1-50b6-97ee-bc7d6d3bbd81", // Meninges, ventricles, dural sinuses and CSF
+      "963081ef-de7d-57e5-a318-f04909fdc26c", // Blood supply of the brain
+      "52e0373f-7179-5635-92c2-9bb1b69debec", // Visual, auditory and other special pathways
+      "66884209-db8c-5b25-96ff-9e09d150fc7c", // Autonomic nervous system: anatomy
+    ],
+  },
+  {
+    title: "Embryology",
+    topicIds: [
+      "864230a2-e9a2-5e06-b33f-d9d526742de1", // Gametogenesis, ovulation and fertilisation
+      "52059f2d-90a0-547c-ae00-654871d6699d", // First three weeks of development
+      "787ac573-4ba6-58f5-bcd2-6964b421b73a", // Embryonic period and germ layers
+      "5596125f-3f1a-50ce-9719-c2c1bed58aa3", // Placenta, fetal membranes and twinning
+      "effead88-d1d4-53d7-834c-1aded91b5314", // Birth defects, chromosomes and genetics
+      "8d16730c-d891-52cc-a885-00492c8c31e5", // Development of the heart and vessels
+      "3bf8961a-33f3-5127-9b28-c6c10ac2bf4e", // Development of the lungs, diaphragm and body cavities
+      "f3dab581-c936-561e-973e-4f99d94b9735", // Development of the gut, liver and pancreas
+      "c9e287ba-faa3-5c88-ab6e-a48ad644e2b9", // Development of the urogenital system
+      "bdbd2053-08d1-5427-b3f9-9be27812b415", // Development of the head and neck
+      "b7591bb4-e99e-553e-be8d-4b10eb944d90", // Development of the nervous system, eye and ear
+      "d5e37ffd-2c87-581e-9186-8a0b1b18c632", // Development of limbs, bones, muscles and skin
+    ],
+  },
+  {
+    title: "Histology",
+    topicIds: [
+      "eb8c7a78-614b-5a77-94e5-f9e5fd996d1c", // Histological methods and the cell
+      "fdf1f18e-d733-5d89-be03-a21daa051f32", // Epithelium and glands
+      "ce05fcd7-583c-52b3-a23b-3788b9d9d291", // Connective tissue
+      "e5205653-99d7-5e93-a7e8-6a272560db00", // Cartilage and bone
+      "027ff6d4-9e3d-5f6d-95cd-1d6efb148cf2", // Muscle tissue
+      "73c9c7d3-6255-537e-b992-85b1a2a590ee", // Nervous tissue
+      "fd3abb76-0b35-529d-985b-841d618e083b", // Blood and bone marrow
+      "a014aaf5-6db5-54b4-a80a-a648b45811b8", // Blood vessels and lymphoid organs
+      "c9cb845d-cb45-5fee-844f-ad88f480594c", // Skin and breast
+      "3bcff4fe-833d-521d-b2ad-009f647592d4", // Digestive system
+      "2666f0db-b09c-59ef-a750-b708de88e323", // Respiratory system
+      "75876c69-4104-5420-9859-779ecfac8bf2", // Urinary system
+      "676f5c04-53a6-58e1-9516-a7d303e487da", // Reproductive system
+      "c0d31281-fb5f-59e0-8a5c-f27a1d2d6013", // Endocrine glands
+      "bb603912-0c0d-5f69-913d-b17f8a60efe5", // Eye and ear
     ],
   },
   {
