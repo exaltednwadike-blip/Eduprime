@@ -69,6 +69,8 @@ export const OUTLINE: OutlineGroup[] = [
       "c46e2dc1-8e0a-4a25-ae15-00e322b096bd", // Cell structure and functions
       "6c731450-295a-4ee2-b7eb-a59c561e7adc", // Cell organelles
       "bc5e88b3-deca-4179-b6d2-f992951d2065", // Transport across cell membrane
+      "4d728c4d-6c1f-50bf-b1b2-cf52dc42ecfa", // Body fluids and oedema
+      "6397d0f7-9c71-51ca-9251-8e39aaccdd01", // Cell signalling
       "1bf298fd-7b28-414f-90f1-431fbb83e226", // Temperature regulation
     ],
   },
@@ -104,6 +106,102 @@ export const OUTLINE: OutlineGroup[] = [
       "ed40674d-5598-4966-94b1-f3fee8795351", // Skeletal muscle
       "c7deb50d-cded-48c7-86c1-63259ba1271a", // Smooth Muscle
       "82c67b63-369c-4389-950c-72d5f1c3e0af", // Cardiac Muscle
+    ],
+  },
+  {
+    title: "The nervous system",
+    topicIds: [
+      "dedf8e9c-c8c4-55d0-8e4a-2fc474b4f5cf", // Sensory receptors and somatic sensation
+      "de02149f-e07a-5f38-af0e-bc5419255b0c", // Pain and analgesia
+      "f4cf3370-8e07-552f-834a-1a8267bd6478", // Spinal cord and reflexes
+      "66f2ef0a-d117-5ce6-bac0-dc24a17c4488", // Motor cortex and descending tracts
+      "da4ef6a1-52f0-5f8b-b17b-0c35e0b7f06d", // Functions of the cerebellum
+      "8cd3d449-b22b-5d0b-bcec-32ceefeb8b1a", // Functions of the basal ganglia
+      "a01dfe39-8384-5fd9-b220-2fb726895a9a", // Posture and the vestibular system
+      "8504008e-caaf-5768-8bb8-a65fa224344a", // Hypothalamus and limbic system
+      "ee116e49-1a2b-5aaf-9d8b-33c8019c99f0", // Sleep, EEG and consciousness
+      "64890fde-6dff-57dd-9570-0014f7159b91", // Learning, memory, speech and higher functions
+      "6e9c0dc5-99dd-559f-9961-efdbec4332f0", // Cerebrospinal fluid and cerebral blood flow
+      "27c51870-e08f-54f0-a9af-1ad5a9f14cd8", // Autonomic nervous system
+    ],
+  },
+  {
+    title: "Special senses",
+    topicIds: [
+      "39e345ce-5619-51dd-ad0a-041c93aa8414", // Vision
+      "1151f06d-5890-5557-ad96-6821fc539267", // Hearing
+      "d663f49d-eafa-53af-816a-0349650b213c", // Taste and smell
+    ],
+  },
+  {
+    title: "Heart and circulation",
+    topicIds: [
+      "5f5bc53b-b900-5a67-89ed-a59cd8f9b47f", // Electrical activity of the heart and ECG
+      "e9e91f4e-b70c-5cfe-8448-f748ec82fc6f", // Cardiac cycle and heart sounds
+      "6b0d30c9-8f17-5faf-a7d5-815517dea7c4", // Cardiac output
+      "64f398ab-2d0c-57ee-b067-6f646bacd884", // Haemodynamics and blood vessels
+      "d79e5052-195d-5f3d-a5b0-44808f5d4053", // Arterial blood pressure and its control
+      "f422c5ff-8f71-5041-aca8-58a599a3e332", // Capillaries, veins and lymph
+      "25dc3037-711a-508a-b844-6182bbe144b9", // Regional circulations
+      "cc04391b-be43-5aca-a517-4282849da175", // Shock and heart failure
+    ],
+  },
+  {
+    title: "Respiration",
+    topicIds: [
+      "8cd0508e-6023-5c2d-9709-8c661fa06615", // Mechanics of breathing
+      "ea20edad-5894-5646-a20f-9a164ab682cf", // Lung volumes and ventilation
+      "871f7d2e-9d98-5089-9ff5-2678ce70936b", // Gas exchange and pulmonary circulation
+      "6fec9f77-cb42-5492-8729-e00ecf6138a2", // Transport of oxygen and carbon dioxide
+      "66c42090-93e6-5470-84a9-36e846aa8f1b", // Control of breathing
+      "afe016d9-b28e-51f3-874d-9cd5490c4a8c", // Hypoxia, altitude and diving
+      "67bf694d-f33d-5e58-ad1b-c554540e2017", // Exercise physiology
+    ],
+  },
+  {
+    title: "Kidneys and acid-base balance",
+    topicIds: [
+      "39d0708b-b62c-569a-99df-4769453f1c11", // Glomerular filtration and renal blood flow
+      "6d6c0565-6c3a-57d7-a276-7c2a48a27b5e", // Tubular reabsorption and secretion
+      "0012e4d0-373b-544d-9440-77fcc2b42330", // Concentration and dilution of urine
+      "d7d6302c-29c8-5baa-a776-e5830ea09ceb", // Renal control of electrolytes and fluid volume
+      "d764d237-e178-553a-93ef-0e00c9fbb981", // Acid-base balance
+      "1bb3219c-130b-5193-aebd-ff09dc3ea4e0", // Micturition
+      "65a3b231-64a6-5940-a05e-d5ab11a48a22", // Clearance, diuretics and renal failure
+    ],
+  },
+  {
+    title: "Digestive system",
+    topicIds: [
+      "f1730444-0276-5287-944b-361fac9c997b", // Salivary secretion and swallowing
+      "0fb41bcc-617a-5b6d-9667-109c168c6465", // Gastric secretion and motility
+      "34e6b440-85e8-52b8-805f-4f0ea31197ed", // Pancreatic secretion
+      "e61b2923-7b31-5960-af0f-99963def7d8a", // Liver and bile
+      "7b0a6fd4-8619-51a1-86c0-686873c19821", // Intestinal digestion and absorption
+      "482d7423-3c2e-5dbe-a243-e77fcd8f4729", // Intestinal motility and defaecation
+      "e0682335-336b-555a-9302-e7d0da1d38df", // Gut hormones and enteric nervous system
+    ],
+  },
+  {
+    title: "Hormones",
+    topicIds: [
+      "187044b4-a023-5ca8-a092-d10bfd1c63fb", // Principles of hormone action
+      "b269bdc1-cec2-524c-9d33-2433443cded9", // Pituitary gland
+      "1eb4948d-3d14-5bbf-8969-6a70e9ccb07a", // Thyroid gland
+      "bd907a5e-1aab-5e61-972b-7d84ab475e66", // Adrenal gland
+      "ada6489e-3ae8-54e2-89fb-62ec1a67663f", // Endocrine pancreas and blood glucose
+      "5d23464d-2dc4-5c9d-b0d8-21c8cea470eb", // Parathyroid, vitamin D and calcium regulation
+      "7d7fb1f2-e4fa-5757-ac8d-c2ec0a029569", // Pineal gland, thymus and other hormones
+    ],
+  },
+  {
+    title: "Reproduction",
+    topicIds: [
+      "a072a5bc-ad08-5c4a-93cd-f97c074c3ec9", // Male reproductive physiology
+      "f4c1b4ca-af96-5238-b279-c02acfd760ef", // Female reproductive physiology and menstrual cycle
+      "49d1160e-1dc4-5135-a52f-50503143334a", // Pregnancy, parturition and lactation
+      "f7e1d4c2-84ea-5f2c-8e88-3dbffdd9f576", // Sex determination, puberty and contraception
+      "1d099ca4-b109-5fe1-b0fe-24f2453e9719", // Fetal and neonatal physiology
     ],
   },
   {
