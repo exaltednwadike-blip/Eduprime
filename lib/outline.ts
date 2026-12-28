@@ -175,7 +175,64 @@ export const OUTLINE: OutlineGroup[] = [
       "c762f92c-db6c-4639-a3db-d2ebe26a2ffa", // Major functions of metabolism
       "b5b98542-88d0-4bd1-a0b1-584ec088855d", // Stages in metabolism
       "88a799ae-6791-43cb-87c4-51dfc4a65c8b", // Roles of enzymes in metabolism
+      "675fc51d-65db-53c1-bc5b-2526a6d8872e", // Enzyme kinetics, inhibition and regulation
       "d4c8d481-9953-46cb-ace8-459671fb0ecc", // Glycolysis
+    ],
+  },
+  {
+    title: "Energy and carbohydrate metabolism",
+    topicIds: [
+      "34fd7026-9bb1-5536-b1ac-80a064588c1d", // Bioenergetics and thermodynamics
+      "099278e9-ed8c-5f5a-8fb1-f3ba92b4119d", // Citric acid cycle
+      "bf04d57c-8a53-5b36-8339-54b76510e926", // Electron transport chain and oxidative phosphorylation
+      "7ffaf31e-2831-5bca-a18c-4ff0c8aed47b", // Gluconeogenesis and glycogen metabolism
+      "a851b7d0-7cfa-5afa-900d-1ff0095cc677", // Pentose phosphate pathway and metabolism of other sugars
+    ],
+  },
+  {
+    title: "Lipid metabolism",
+    topicIds: [
+      "ebd951ee-d814-5542-8931-464e3e893611", // Fatty acid oxidation and ketone bodies
+      "d270a360-8536-5649-9e22-abaccea75c11", // Synthesis of fatty acids, triacylglycerols, phospholipids and eicosanoids
+      "4ee476cf-9c1a-532b-9d74-27fadb97752b", // Cholesterol, bile acids and lipoprotein metabolism
+    ],
+  },
+  {
+    title: "Amino acid, nucleotide and haem metabolism",
+    topicIds: [
+      "0659e41c-378d-5881-a0c4-1c359dd3336c", // Amino acid metabolism and the urea cycle
+      "d657a5b9-f60a-5237-a22e-cb3c1ff5e9eb", // Purine and pyrimidine metabolism
+      "df600b53-9ed4-5dd9-8f44-359ee021cb88", // Haemoglobin and haem metabolism
+      "183f1cdf-c53a-5431-b24a-ecfcd95562fa", // Inborn errors of metabolism
+      "05862090-1f49-5205-9c57-f540986c9310", // Integration of metabolism, fasting and diabetes
+    ],
+  },
+  {
+    title: "Molecular biology",
+    topicIds: [
+      "bc480af7-2ecb-53d4-806c-1438ff785dec", // DNA replication, mutation and repair
+      "046a18fa-1c87-52ef-bf59-30658cfa0947", // Transcription and protein synthesis
+      "18c275a3-c799-51ca-96d0-5a8f406fa5e4", // Gene regulation and recombinant DNA technology
+    ],
+  },
+  {
+    title: "Nutrition, vitamins and minerals",
+    topicIds: [
+      "c745813e-4088-54c5-95f1-df46a6831489", // Nutrition and energy balance
+      "71a13e76-02db-5910-9d7a-db6a0a208cc4", // Vitamins and coenzymes
+      "21679293-4d7e-525d-84ac-58491e8f5094", // Minerals and trace elements
+    ],
+  },
+  {
+    title: "Hormones, tissues and clinical biochemistry",
+    topicIds: [
+      "7b38ccb4-f656-53be-b8af-37c5b8dc7250", // Hormones and cell signalling
+      "aab8e4b0-067e-52e3-b118-2285c88129cc", // Biochemistry of muscle and connective tissue
+      "0eef9e3e-cd95-5728-a41c-a57066668641", // Neurochemistry
+      "986284b2-953e-5b5b-bc5e-f7e99cd66d8c", // Immunology
+      "a8046652-0ba4-52e8-8fc0-a48cddcbec6e", // Detoxification of foreign compounds
+      "7c36d393-5641-5077-9e71-1c652275fd35", // Clinical biochemistry and organ function tests
+      "46362b54-e675-5d4c-ab3a-4abb73537dc4", // Biochemical techniques
     ],
   },
   {
