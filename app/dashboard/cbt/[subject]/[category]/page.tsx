@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { getCurrentUser } from "@/lib/auth";
 import { shuffle, type Question } from "@/lib/questions";
 import ExamRunner from "../../ExamRunner";
-import { chipButton, fetchMcqsForTopics, primaryButton, secondaryButton } from "../../data";
+import { chipButton, fetchQuestions, listMcqs, type McqRef, primaryButton, secondaryButton } from "../../data";
 
 type Topic = { id: string; name: string };
 
@@ -25,7 +25,8 @@ export default function CategoryExamPage() {
   const [subjectName, setSubjectName] = useState("");
   const [categoryName, setCategoryName] = useState("");
   const [topics, setTopics] = useState<Topic[]>([]);
-  const [pool, setPool] = useState<Question[]>([]);
+  const [pool, setPool] = useState<McqRef[]>([]);
+  const [starting, setStarting] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -70,7 +71,7 @@ export default function CategoryExamPage() {
       }
 
       try {
-        const questions = await fetchMcqsForTopics(topicRows.map((t) => t.id));
+        const questions = await listMcqs(topicRows.map((t) => t.id));
         if (!active) return;
         setPool(questions);
       } catch (err) {
@@ -106,16 +107,24 @@ export default function CategoryExamPage() {
 
   const selectedTopicName = topicChoice === ALL_TOPICS ? `All of ${categoryName}` : topics.find((t) => t.id === topicChoice)?.name ?? "";
 
-  const startExam = () => {
+  const startExam = async () => {
     const candidates = topicChoice === ALL_TOPICS ? pool : pool.filter((q) => q.topic_id === topicChoice);
     if (candidates.length === 0) {
       setError("There are no multiple-choice questions for this selection yet.");
       return;
     }
     setError(null);
-    setExamQuestions(shuffle(candidates).slice(0, examSize));
-    setExamKey((k) => k + 1);
-    window.scrollTo({ top: 0 });
+    setStarting(true);
+    try {
+      setExamQuestions(await fetchQuestions(shuffle(candidates).slice(0, examSize)));
+      setExamKey((k) => k + 1);
+      window.scrollTo({ top: 0 });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to load questions.");
+      setExamQuestions(null);
+    } finally {
+      setStarting(false);
+    }
   };
 
   const backToSetup = () => setExamQuestions(null);
@@ -151,7 +160,7 @@ export default function CategoryExamPage() {
           topicId={topicChoice === ALL_TOPICS ? null : topicChoice}
           backLabel="Change settings"
           onBack={backToSetup}
-          onRetake={startExam}
+          onRetake={() => void startExam()}
         />
       ) : loading ? (
         <div className="animate-pulse space-y-3 rounded-2xl border border-line bg-surface p-5">
@@ -233,8 +242,8 @@ export default function CategoryExamPage() {
                 ? "No multiple-choice questions for this selection yet."
                 : `${examSize} questions · ${duration} minutes. Answers are revealed after you submit.`}
             </p>
-            <button type="button" onClick={startExam} disabled={available === 0} className={primaryButton}>
-              <Play size={16} /> Start exam
+            <button type="button" onClick={() => void startExam()} disabled={available === 0 || starting} className={primaryButton}>
+              <Play size={16} /> {starting ? "Loading..." : "Start exam"}
             </button>
           </div>
         </div>

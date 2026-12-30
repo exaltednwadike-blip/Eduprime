@@ -8,7 +8,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { useMySubjects } from "@/lib/useMySubjects";
 import { shuffle, type Question } from "@/lib/questions";
 import ExamRunner from "../ExamRunner";
-import { chipButton, fetchMcqsForTopics, primaryButton, secondaryButton } from "../data";
+import { chipButton, fetchQuestions, listMcqs, type McqRef, primaryButton, secondaryButton } from "../data";
 
 const MAX_SUBJECTS = 4;
 const PER_SUBJECT_OPTIONS = [10, 20, 40, 60];
@@ -22,7 +22,7 @@ const timeLabel = (minutes: number) => {
 };
 
 type Loaded = {
-  questions: Question[];
+  questions: McqRef[];
   subjectIdByTopic: Record<string, string>;
 };
 
@@ -87,7 +87,7 @@ export default function MockExamPage() {
       });
     }
 
-    const questions = await fetchMcqsForTopics(Object.keys(subjectIdByTopic));
+    const questions = await listMcqs(Object.keys(subjectIdByTopic));
     return { questions, subjectIdByTopic };
   };
 
@@ -98,7 +98,7 @@ export default function MockExamPage() {
     try {
       const data = loaded ?? (await loadPool());
       setLoaded(data);
-      const exam = buildExam(data);
+      const exam = await fetchQuestions(buildExam(data));
       if (exam.length === 0) {
         setError("There are no multiple-choice questions for these subjects yet.");
         return;

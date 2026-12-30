@@ -123,13 +123,15 @@ export async function checkTopicCompletion(userId: string, topicId: string, topi
   const ids = (questions ?? []).map((q) => String(q.id));
   if (ids.length === 0) return false;
 
-  const { data: correct } = await supabase
-    .from("question_attempts")
-    .select("question_id")
-    .eq("user_id", userId)
-    .eq("correct", true)
-    .in("question_id", ids);
-  const done = new Set((correct ?? []).map((r) => String(r.question_id)));
+  // Asked in small groups: a big topic's ids don't fit in one request.
+  const groups: string[][] = [];
+  for (let i = 0; i < ids.length; i += 80) groups.push(ids.slice(i, i + 80));
+  const results = await Promise.all(
+    groups.map((group) =>
+      supabase.from("question_attempts").select("question_id").eq("user_id", userId).eq("correct", true).in("question_id", group)
+    )
+  );
+  const done = new Set(results.flatMap(({ data }) => (data ?? []).map((r) => String(r.question_id))));
   if (done.size < ids.length) return false;
 
   const row = { user_id: userId, topic_id: topicId, completed_at: new Date().toISOString() };

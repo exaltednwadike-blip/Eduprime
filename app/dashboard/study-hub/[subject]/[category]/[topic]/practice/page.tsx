@@ -74,7 +74,7 @@ export default function PracticePage() {
         supabase.from("subjects").select("id, name").eq("id", subjectId).single(),
         supabase.from("categories").select("id, subject_id, name").eq("id", categoryId).single(),
         supabase.from("topics").select("id, category_id, name").eq("id", topicId).single(),
-        supabase.from("questions").select(QUESTION_FIELDS).eq("topic_id", topicId).order("created_at"),
+        supabase.from("questions").select(QUESTION_FIELDS).eq("topic_id", topicId).order("created_at").order("id"),
       ]);
       if (!active) return;
 
