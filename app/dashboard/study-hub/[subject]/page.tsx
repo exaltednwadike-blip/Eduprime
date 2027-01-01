@@ -3,8 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, ChevronRight } from "lucide-react";
-import { fetchCatalog, groupTopics, topicHref, type Catalog } from "@/lib/catalog";
+import { ArrowLeft } from "lucide-react";
+import PictureCard, { PICTURE_GRID } from "@/components/PictureCard";
+import { fetchCatalog, partHref, partsOfSubject, type Catalog } from "@/lib/catalog";
+import { PART_PICTURES } from "@/lib/partPictures";
 
 export default function SubjectPage() {
   const { subject: subjectId } = useParams<{ subject: string }>();
@@ -24,14 +26,11 @@ export default function SubjectPage() {
   }, []);
 
   const subject = catalog?.subjects.find((s) => s.id === subjectId);
-  const groups = useMemo(() => {
-    if (!catalog) return [];
-    const courseIds = new Set(catalog.courses.filter((c) => c.subject_id === subjectId).map((c) => c.id));
-    return groupTopics(catalog.topics.filter((t) => courseIds.has(t.category_id)));
-  }, [catalog, subjectId]);
+  const parts = useMemo(() => (catalog ? partsOfSubject(catalog, subjectId) : []), [catalog, subjectId]);
+  const credited = parts.filter((part) => PART_PICTURES[part.slug]);
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-5 p-4 sm:p-6">
+    <div className="mx-auto w-full max-w-5xl space-y-5 p-4 sm:p-6">
       <div>
         <Link href="/dashboard" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted transition hover:text-fg">
           <ArrowLeft size={16} /> All subjects
@@ -44,28 +43,47 @@ export default function SubjectPage() {
           Couldn&apos;t load the topics. Check your connection and refresh the page.
         </p>
       ) : !catalog ? (
-        <div className="animate-pulse space-y-3">
-          <div className="h-48 rounded-2xl border border-line bg-surface" />
-          <div className="h-48 rounded-2xl border border-line bg-surface" />
+        <div className={PICTURE_GRID}>
+          {Array.from({ length: 8 }, (_, i) => (
+            <div key={i} className="aspect-[3/4] animate-pulse rounded-2xl bg-line" />
+          ))}
         </div>
-      ) : groups.length === 0 ? (
+      ) : parts.length === 0 ? (
         <p className="rounded-2xl border border-line bg-surface p-6 text-center text-sm text-muted">No topics here yet.</p>
       ) : (
-        groups.map((group) => (
-          <section key={group.title}>
-            <h2 className="mb-2 text-sm font-semibold text-primary">{group.title}</h2>
-            <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
-              {group.topics.map((topic) => (
-                <li key={topic.id}>
-                  <Link href={topicHref(subjectId, topic)} className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-raised">
-                    <span className="min-w-0 flex-1 text-sm font-medium text-fg">{topic.name}</span>
-                    <ChevronRight size={18} className="flex-shrink-0 text-muted" />
-                  </Link>
+        <div className={PICTURE_GRID}>
+          {parts.map((part, index) => (
+            <PictureCard
+              key={part.slug}
+              href={partHref(subjectId, part.slug)}
+              title={part.title}
+              note={`${part.topics.length} ${part.topics.length === 1 ? "topic" : "topics"}`}
+              picture={PART_PICTURES[part.slug] ? `/parts/${part.slug}.jpg` : undefined}
+              eager={index < 8}
+            />
+          ))}
+        </div>
+      )}
+
+      {credited.length > 0 && (
+        <details className="text-xs text-muted">
+          <summary className="cursor-pointer py-2">Picture credits</summary>
+          <ul className="space-y-1 pb-2">
+            {credited.map((part) => {
+              const credit = PART_PICTURES[part.slug];
+              return (
+                <li key={part.slug}>
+                  {part.title}:{" "}
+                  <a href={credit.page} target="_blank" rel="noopener noreferrer" className="underline hover:text-fg">
+                    {credit.author}
+                  </a>
+                  , {credit.licence}
+                  {credit.changes && ` (${credit.changes})`}
                 </li>
-              ))}
-            </ul>
-          </section>
-        ))
+              );
+            })}
+          </ul>
+        </details>
       )}
     </div>
   );

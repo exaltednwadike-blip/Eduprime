@@ -8,7 +8,7 @@ root = pathlib.Path(__file__).resolve().parents[1]
 all_topics = json.load(open(sys.argv[1], encoding="utf8"))
 topics = {t["id"]: t for t in all_topics}
 names = sys.argv[2:] or [p.stem for p in sorted((root / "notes").glob("*.html"))]
-topic_of = {}
+topic_of = {t["slug"]: t["id"] for t in all_topics if t.get("slug")}
 for p in (root / "notes").glob("*.html"):
     if m := re.search(r"<!--\s*topic:\s*(\S+)", p.read_text(encoding="utf8")): topic_of[p.stem] = m.group(1)
 CLASSES = {"box", "key", "trap", "clin", "h", "two", "flow", "photo", "small", "credit", "more"}

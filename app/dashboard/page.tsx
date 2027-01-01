@@ -2,39 +2,23 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  Atom,
-  Bone,
-  BookOpen,
-  Bug,
-  ChevronRight,
-  Dna,
-  FlaskConical,
-  HeartPulse,
-  Languages,
-  Leaf,
-  Search,
-  type LucideIcon,
-} from "lucide-react";
+import { ChevronRight, Search } from "lucide-react";
+import PictureCard, { PICTURE_GRID } from "@/components/PictureCard";
 import { fetchCatalog, topicHref, type Catalog } from "@/lib/catalog";
 import { lastStudyLink, readLastStudy, type LastStudy } from "@/lib/lastStudy";
 
-/** The subjects in the order they appear on the page. Any other subject comes after these. */
-const KNOWN: [RegExp, LucideIcon][] = [
-  [/anatomy/i, Bone],
-  [/physiology/i, HeartPulse],
-  [/biochem/i, Dna],
-  [/biology/i, Leaf],
-  [/physics/i, Atom],
-  [/chemistry/i, FlaskConical],
-  [/parasit/i, Bug],
-  [/english/i, Languages],
+/** Subject pictures in /public/subjects, free stock photos from Unsplash. */
+const PICTURES: [RegExp, string][] = [
+  [/anatomy/i, "gross-anatomy"],
+  [/physiology/i, "physiology"],
+  [/biochem/i, "biochemistry"],
+  [/biology/i, "biology"],
+  [/physics/i, "physics"],
+  [/chemistry/i, "chemistry"],
+  [/parasit/i, "parasitology"],
+  [/english/i, "english"],
 ];
-const rank = (name: string) => {
-  const index = KNOWN.findIndex(([pattern]) => pattern.test(name));
-  return index < 0 ? KNOWN.length : index;
-};
-const iconFor = (name: string) => KNOWN[rank(name)]?.[1] ?? BookOpen;
+const pictureFor = (name: string) => PICTURES.find(([pattern]) => pattern.test(name))?.[1];
 
 const MAX_RESULTS = 20;
 
@@ -74,7 +58,7 @@ export default function HomePage() {
   const resume = lastStudy ? lastStudyLink(lastStudy) : null;
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-5 p-4 sm:p-6">
+    <div className="mx-auto w-full max-w-5xl space-y-5 p-4 sm:p-6">
       <h1 className="text-2xl font-semibold text-fg">What are you studying?</h1>
 
       <label className="relative block" data-tour="search">
@@ -122,23 +106,22 @@ export default function HomePage() {
         </section>
       ) : (
         <>
-          <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <section className={PICTURE_GRID}>
             {catalog
-              ? [...catalog.subjects].sort((a, b) => rank(a.name) - rank(b.name)).map((subject, index) => {
-                  const Icon = iconFor(subject.name);
+              ? [...catalog.subjects].sort((a, b) => a.name.trim().localeCompare(b.name.trim())).map((subject, index) => {
+                  const picture = pictureFor(subject.name);
                   return (
-                    <Link
+                    <PictureCard
                       key={subject.id}
                       href={`/dashboard/study-hub/${subject.id}`}
-                      data-tour={index === 0 ? "subjects" : undefined}
-                      className="flex min-h-28 flex-col items-center justify-center gap-2.5 rounded-2xl border border-line bg-surface p-4 text-center transition hover:border-primary"
-                    >
-                      <Icon size={28} strokeWidth={1.75} className="text-primary" />
-                      <span className="text-sm font-semibold text-fg">{subject.name}</span>
-                    </Link>
+                      title={subject.name}
+                      picture={picture && `/subjects/${picture}.jpg`}
+                      eager
+                      tour={index === 0 ? "subjects" : undefined}
+                    />
                   );
                 })
-              : Array.from({ length: 8 }, (_, i) => <div key={i} className="min-h-28 animate-pulse rounded-2xl border border-line bg-surface" />)}
+              : Array.from({ length: 8 }, (_, i) => <div key={i} className="aspect-[3/4] animate-pulse rounded-2xl bg-line" />)}
           </section>
 
           {catalog && lastStudy && resume && (

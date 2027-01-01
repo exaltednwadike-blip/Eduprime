@@ -4,10 +4,12 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, BookMarked, ChevronRight, Monitor, NotebookText, Target, type LucideIcon } from "lucide-react";
+import { TopicPicture } from "@/components/TopicPicture";
+import { partHref, partOf } from "@/lib/catalog";
 import { supabase } from "@/lib/supabase";
 import { isMcq } from "@/lib/questions";
 
-type Loaded = { topicId: string; topicName: string; subjectName: string; hasNote: boolean; cards: number; questions: number; mcqs: number; failed: boolean };
+type Loaded = { topicId: string; topicName: string; hasNote: boolean; cards: number; questions: number; mcqs: number; failed: boolean };
 type Option = { href: string; title: string; text: string; icon: LucideIcon };
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -20,17 +22,15 @@ export default function TopicPage() {
     let active = true;
     // Reads ids rather than counts: the service worker keeps these answers, so an opened topic works offline.
     Promise.all([
-      supabase.from("subjects").select("name").eq("id", subject).maybeSingle(),
       supabase.from("topics").select("name").eq("id", topic).maybeSingle(),
       supabase.from("study_notes").select("topic_id").eq("topic_id", topic),
       supabase.from("flashcards").select("id").eq("topic_id", topic),
       supabase.from("questions").select("id, type").eq("topic_id", topic),
-    ]).then(([subjectRes, topicRes, noteRes, cardRes, questionRes]) => {
+    ]).then(([topicRes, noteRes, cardRes, questionRes]) => {
       if (!active) return;
       setData({
         topicId: topic,
         topicName: topicRes.data?.name ?? "",
-        subjectName: subjectRes.data?.name ?? "Subject",
         hasNote: (noteRes.data ?? []).length > 0,
         cards: (cardRes.data ?? []).length,
         questions: (questionRes.data ?? []).length,
@@ -41,9 +41,10 @@ export default function TopicPage() {
     return () => {
       active = false;
     };
-  }, [subject, topic]);
+  }, [topic]);
 
   const loaded = data?.topicId === topic ? data : null;
+  const part = partOf(topic);
   const path = `${subject}/${category}/${topic}`;
 
   // Only what this topic really has. The first one becomes the main button.
@@ -71,13 +72,15 @@ export default function TopicPage() {
     <div className="mx-auto w-full max-w-3xl space-y-5 p-4 sm:p-6">
       <div>
         <Link
-          href={`/dashboard/study-hub/${subject}`}
+          href={partHref(subject, part.slug)}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-muted transition hover:text-fg"
         >
-          <ArrowLeft size={16} /> {loaded?.subjectName ?? "Back"}
+          <ArrowLeft size={16} /> {part.title}
         </Link>
         <h1 className="mt-2 text-2xl font-semibold text-fg">{loaded ? loaded.topicName || "Topic" : "Loading..."}</h1>
       </div>
+
+      <TopicPicture topicId={topic} />
 
       {!loaded ? (
         <div className="animate-pulse space-y-3">
