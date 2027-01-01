@@ -10,6 +10,8 @@ import { lastStudyLink, readLastStudy, type LastStudy } from "@/lib/lastStudy";
 /** Subject pictures in /public/subjects, free stock photos from Unsplash. */
 const PICTURES: [RegExp, string][] = [
   [/anatomy/i, "gross-anatomy"],
+  [/embryo/i, "embryology"],
+  [/histolog/i, "histology"],
   [/physiology/i, "physiology"],
   [/biochem/i, "biochemistry"],
   [/biology/i, "biology"],

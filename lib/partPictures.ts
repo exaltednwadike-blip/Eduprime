@@ -2,6 +2,10 @@ export type PictureCredit = { author: string; licence: string; page: string; cha
 
 /** Credits for the part pictures in /public/parts, keyed by part slug. A part without an entry has no picture. */
 export const PART_PICTURES: Record<string, PictureCredit> = {
+  "cells-and-basic-tissues": { author: "Bruno Pascal", licence: "CC BY-SA 3.0", page: "https://commons.wikimedia.org/wiki/File:Human_astrocyte.png", changes: "cropped" },
+  "development-of-the-organs": { author: "Museum of Veterinary Anatomy FMVZ USP / Wagner Souza e Silva", licence: "CC BY-SA 4.0", page: "https://commons.wikimedia.org/wiki/File:Didactic_model_of_a_human_embryonic_development_02.jpg", changes: "cropped" },
+  "early-development": { author: "ekem, RWJMS IVF Program", licence: "Public domain", page: "https://commons.wikimedia.org/wiki/File:Embryo,_8_cells.jpg", changes: "cropped" },
+  "organs-under-the-microscope": { author: "Ed Uthman", licence: "CC BY-SA 2.0", page: "https://commons.wikimedia.org/wiki/File:Normal_Fallopian_Tube,_Human.jpg", changes: "cropped" },
   "abdomen": { author: "Harry Singh", licence: "Unsplash License", page: "https://unsplash.com/photos/u4M2O0N3YPI" },
   "acids-and-bases": { author: "Ralph Mayhew", licence: "Unsplash License", page: "https://unsplash.com/photos/aIxIwhwKsLc" },
   "amino-acid-nucleotide-and-haem-metabolism": { author: "Belles14104", licence: "CC BY-SA 4.0", page: "https://commons.wikimedia.org/wiki/File:1a6m_Oxy-Myoglobin.jpg", changes: "recoloured, background changed" },
@@ -14,7 +18,6 @@ export const PART_PICTURES: Record<string, PictureCredit> = {
   "digestion-and-absorption": { author: "Aakash Dhage", licence: "Unsplash License", page: "https://unsplash.com/photos/bye_nDbQqEw" },
   "digestive-system": { author: "Aakash Dhage", licence: "Unsplash License", page: "https://unsplash.com/photos/hGd803570EE" },
   "electricity": { author: "Michelle McEwen", licence: "Unsplash License", page: "https://unsplash.com/photos/sCrqMG2f6qo" },
-  "embryology": { author: "Europeana", licence: "Unsplash License", page: "https://unsplash.com/photos/_PFzOnMB7-w" },
   "energy-and-carbohydrate-metabolism": { author: "Simon Troeder", licence: "CC BY 4.0", page: "https://commons.wikimedia.org/wiki/File:HeLa_mtGFP.tif", changes: "cropped" },
   "energy-and-metabolism": { author: "Alex.X", licence: "CC BY-SA 3.0", page: "https://commons.wikimedia.org/wiki/File:Atp_synthase.PNG", changes: "labels removed, background changed" },
   "excitable-tissues-muscle": { author: "Brecht Corbeel", licence: "Unsplash License", page: "https://unsplash.com/photos/pRJEuD-I9-0" },
@@ -26,7 +29,6 @@ export const PART_PICTURES: Record<string, PictureCredit> = {
   "head-and-neck": { author: "Rohit Choudhari", licence: "Unsplash License", page: "https://unsplash.com/photos/syaEIuKA-DA" },
   "health-and-microbes": { author: "CDC", licence: "Unsplash License", page: "https://unsplash.com/photos/AcpHs4hIGw8" },
   "heart-and-circulation": { author: "Aakash Dhage", licence: "Unsplash License", page: "https://unsplash.com/photos/mR_Rs9j1mY4" },
-  "histology": { author: "Ash Hayes", licence: "Unsplash License", page: "https://unsplash.com/photos/Q2PkRn63Oug" },
   "hormones": { author: "Dr. Johannes Sobotta", licence: "Public domain", page: "https://commons.wikimedia.org/wiki/File:Sobo_1906_444.png", changes: "labels removed, tinted, cropped" },
   "hormones-tissues-and-clinical-biochemistry": { author: "Ryan Zazueta", licence: "Unsplash License", page: "https://unsplash.com/photos/-lulun7F32c" },
   "how-animals-work": { author: "Carlos Felipe Ramírez Mesa", licence: "Unsplash License", page: "https://unsplash.com/photos/OPYqlJq8K5Y" },

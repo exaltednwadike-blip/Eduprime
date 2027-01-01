@@ -131,13 +131,18 @@ export const OUTLINE: OutlineGroup[] = [
     ],
   },
   {
-    title: "Embryology",
+    title: "Early development",
     topicIds: [
       "864230a2-e9a2-5e06-b33f-d9d526742de1", // Gametogenesis, ovulation and fertilisation
       "52059f2d-90a0-547c-ae00-654871d6699d", // First three weeks of development
       "787ac573-4ba6-58f5-bcd2-6964b421b73a", // Embryonic period and germ layers
       "5596125f-3f1a-50ce-9719-c2c1bed58aa3", // Placenta, fetal membranes and twinning
       "effead88-d1d4-53d7-834c-1aded91b5314", // Birth defects, chromosomes and genetics
+    ],
+  },
+  {
+    title: "Development of the organs",
+    topicIds: [
       "8d16730c-d891-52cc-a885-00492c8c31e5", // Development of the heart and vessels
       "3bf8961a-33f3-5127-9b28-c6c10ac2bf4e", // Development of the lungs, diaphragm and body cavities
       "f3dab581-c936-561e-973e-4f99d94b9735", // Development of the gut, liver and pancreas
@@ -148,7 +153,7 @@ export const OUTLINE: OutlineGroup[] = [
     ],
   },
   {
-    title: "Histology",
+    title: "Cells and basic tissues",
     topicIds: [
       "eb8c7a78-614b-5a77-94e5-f9e5fd996d1c", // Histological methods and the cell
       "fdf1f18e-d733-5d89-be03-a21daa051f32", // Epithelium and glands
@@ -157,6 +162,11 @@ export const OUTLINE: OutlineGroup[] = [
       "027ff6d4-9e3d-5f6d-95cd-1d6efb148cf2", // Muscle tissue
       "73c9c7d3-6255-537e-b992-85b1a2a590ee", // Nervous tissue
       "fd3abb76-0b35-529d-985b-841d618e083b", // Blood and bone marrow
+    ],
+  },
+  {
+    title: "Organs under the microscope",
+    topicIds: [
       "a014aaf5-6db5-54b4-a80a-a648b45811b8", // Blood vessels and lymphoid organs
       "c9cb845d-cb45-5fee-844f-ad88f480594c", // Skin and breast
       "3bcff4fe-833d-521d-b2ad-009f647592d4", // Digestive system
